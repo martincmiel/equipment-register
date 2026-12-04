@@ -31,10 +31,15 @@ public sealed class JsonEquipmentRepository(string dataDirectory) : IEquipmentRe
                 || RemoveDiacriticsAndLowercase(equipment.Name).Contains(search, StringComparison.Ordinal))
             .ToList();
 
-        var page = SortEquipment(matching, query.SortBy, query.SortDirection)
-            .Skip((query.Page - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
+        // As a long: in an int, (page - 1) * pageSize overflows for a large page number and wraps
+        // around to a small or negative offset, so the request would get the first page, not an empty one.
+        var offset = (long)(query.Page - 1) * pageSize;
+        List<Equipment> page = offset >= matching.Count
+            ? []
+            : SortEquipment(matching, query.SortBy, query.SortDirection)
+                .Skip((int)offset)
+                .Take(pageSize)
+                .ToList();
 
         return new PagedResult<Equipment>
         {

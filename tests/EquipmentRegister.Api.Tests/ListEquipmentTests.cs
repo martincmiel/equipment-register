@@ -127,13 +127,15 @@ public sealed class ListEquipmentTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal("INV-0040", page.Items[^1].InventoryNumber);
     }
 
-    [Fact]
-    public async Task Page_past_the_last_one_is_empty_with_the_real_total()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(int.MaxValue)]
+    public async Task Page_past_the_last_one_is_empty_with_the_real_total(int pageNumber)
     {
-        var page = await GetPage("page=5");
+        var page = await GetPage($"page={pageNumber}");
 
         Assert.Empty(page.Items);
-        Assert.Equal(5, page.Page);
+        Assert.Equal(pageNumber, page.Page);
         Assert.Equal(37, page.TotalCount);
     }
 
