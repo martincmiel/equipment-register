@@ -18,8 +18,8 @@ public sealed class StartupDataCheck(
             pageSize: int.MaxValue,
             cancellationToken);
 
-        // The list looks up each record's category name by id, so a duplicate category id, or a record
-        // whose category is missing, would make every list request fail.
+        // The list looks up each record's category name by id. A duplicate category id would make every
+        // list request fail, and a record whose category is missing every page that shows it.
         var categoryIds = new HashSet<Guid>();
 
         foreach (var category in categories)
