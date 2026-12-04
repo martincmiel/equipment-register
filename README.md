@@ -47,7 +47,8 @@ server decides. The validator and the service live in `Application`, the reposit
 `Persistence`.
 
 The Test column names the test method in `tests/EquipmentRegister.Api.Tests`. Each test goes
-through HTTP against a copy of the data folder.
+through HTTP against a temporary copy of the hand-off data. The tests keep their own copy, so using
+the app, which writes to `data/`, doesn't change what they start from.
 
 | Rule | Enforced in | Client | API response | Test |
 |---|---|---|---|---|

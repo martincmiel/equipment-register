@@ -23,9 +23,11 @@
     <ProjectReference Include="..\..\src\EquipmentRegister.Api\EquipmentRegister.Api.csproj" />
   </ItemGroup>
 
-  <!-- ApiFactory copies these into a temporary folder, so tests never change the repo's data. -->
+  <!-- The tests' own copy of the hand-off files, not the repo's data/: the app writes there, so
+       using the app would change what the tests start from. ApiFactory copies these into a
+       temporary folder, so tests never change them either. -->
   <ItemGroup>
-    <None Include="..\..\data\*.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="data\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
