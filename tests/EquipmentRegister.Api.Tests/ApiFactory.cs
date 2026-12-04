@@ -20,6 +20,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Storage:DataDirectory", DataDirectory);
+
+        // The tests that stop the app at startup log an error, which on Windows also goes to the Event
+        // Log. Where the Event Log can't be written, the logger throws and those tests fail.
+        builder.UseSetting("Logging:EventLog:LogLevel:Default", "None");
     }
 
     public override async ValueTask DisposeAsync()
