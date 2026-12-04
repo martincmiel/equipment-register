@@ -3,6 +3,17 @@ import type { ReactNode } from 'react'
 
 import { Dialog } from './Dialog'
 
+type ConfirmActionDialogProps = {
+  open: boolean
+  onClose: () => void
+  onConfirm: () => unknown | Promise<unknown>
+  title: string
+  message: ReactNode
+  confirmLabel?: string
+  isSubmitting?: boolean
+  danger?: boolean
+}
+
 export function ConfirmActionDialog({
   open,
   onClose,
@@ -12,16 +23,7 @@ export function ConfirmActionDialog({
   confirmLabel = 'Potvrdit',
   isSubmitting = false,
   danger = true,
-}: {
-  open: boolean
-  onClose: () => void
-  onConfirm: () => unknown | Promise<unknown>
-  title: string
-  message: ReactNode
-  confirmLabel?: string
-  isSubmitting?: boolean
-  danger?: boolean
-}) {
+}: ConfirmActionDialogProps) {
   return (
     <Dialog
       open={open}
