@@ -8,12 +8,14 @@ type EquipmentFiltersProps = {
   filters: EquipmentListFilters
   categories: CategoryResponse[]
   onFiltersChange: (filters: EquipmentListFilters) => void
+  onIncludeCancelledChange: (includeCancelled: boolean) => void
 }
 
 export function EquipmentFilters({
   filters,
   categories,
   onFiltersChange,
+  onIncludeCancelledChange,
 }: EquipmentFiltersProps) {
   return (
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
@@ -64,7 +66,7 @@ export function EquipmentFilters({
         control={
           <Switch
             checked={filters.includeCancelled}
-            onChange={(event) => onFiltersChange({ ...filters, includeCancelled: event.target.checked })}
+            onChange={(event) => onIncludeCancelledChange(event.target.checked)}
           />
         }
         label="Zobrazit zrušené"

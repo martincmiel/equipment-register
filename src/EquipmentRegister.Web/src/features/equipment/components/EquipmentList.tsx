@@ -61,9 +61,9 @@ export function EquipmentList() {
   // last cancel or restore.
   const [cancelOrRestoreDialogKey, setCancelOrRestoreDialogKey] = useState(0)
 
-  // When records disappear (someone cancels them), the current page can end up past the last one,
-  // which the API returns empty. Moving back during render keeps the pagination from drawing a page
-  // that no longer exists.
+  // When records disappear (someone cancels them, or cancelled ones are hidden), the current page can
+  // end up past the last one, which the API returns empty. Moving back during render keeps the
+  // pagination from drawing a page that no longer exists.
   if (equipment.data) {
     const lastPage = Math.max(1, Math.ceil(equipment.data.totalCount / equipment.data.pageSize))
     if (page > lastPage) setPage(lastPage)
@@ -72,6 +72,10 @@ export function EquipmentList() {
   function changeFiltersAndGoToFirstPage(nextFilters: EquipmentListFilters) {
     setFilters(nextFilters)
     setPage(1)
+  }
+
+  function showOrHideCancelledOnTheSamePage(includeCancelled: boolean) {
+    setFilters({ ...filters, includeCancelled })
   }
 
   function sortByColumnOrToggleDirection(column: EquipmentSortColumn) {
@@ -107,6 +111,7 @@ export function EquipmentList() {
         filters={filters}
         categories={categories.data ?? []}
         onFiltersChange={changeFiltersAndGoToFirstPage}
+        onIncludeCancelledChange={showOrHideCancelledOnTheSamePage}
       />
 
       {equipment.isError && (
