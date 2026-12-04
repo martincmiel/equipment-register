@@ -1,18 +1,17 @@
-import { CssBaseline, ThemeProvider, createTheme } from '@mui/material'
-import { csCZ } from '@mui/material/locale'
+import { CssBaseline, ThemeProvider } from '@mui/material'
 import { QueryClientProvider } from '@tanstack/react-query'
 
 import { createQueryClient } from '@/app/createQueryClient'
 import { EquipmentPage } from '@/app/pages/EquipmentPage'
+import { theme } from '@/app/theme'
 
 const queryClient = createQueryClient()
-const theme = createTheme({}, csCZ)
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>
-        <CssBaseline />
+        <CssBaseline enableColorScheme />
         <EquipmentPage />
       </ThemeProvider>
     </QueryClientProvider>
