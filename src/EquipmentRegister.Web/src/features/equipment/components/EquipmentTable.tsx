@@ -19,6 +19,7 @@ type EquipmentTableProps = {
   items: EquipmentListItemResponse[]
   sortBy: EquipmentSortColumn
   sortDirection: SortDirection
+  equipmentIdWithOpenDialog: string | null
   onSortColumnClick: (column: EquipmentSortColumn) => void
   onOpenEquipmentClick: (equipmentId: string) => void
   onCancelOrRestoreEquipmentClick: (equipment: EquipmentListItemResponse) => void
@@ -28,6 +29,7 @@ export function EquipmentTable({
   items,
   sortBy,
   sortDirection,
+  equipmentIdWithOpenDialog,
   onSortColumnClick,
   onOpenEquipmentClick,
   onCancelOrRestoreEquipmentClick,
@@ -65,14 +67,26 @@ export function EquipmentTable({
           const openLabel = item.isDeleted ? 'Zobrazit' : 'Detail / upravit'
           const cancelOrRestoreLabel = item.isDeleted ? 'Obnovit' : 'Zrušit'
           return (
-            <TableRow key={item.id} sx={item.isDeleted ? cancelledRowStyle : {}}>
+            <TableRow
+              key={item.id}
+              hover
+              selected={item.id === equipmentIdWithOpenDialog}
+              onClick={() => onOpenEquipmentClick(item.id)}
+              sx={{ cursor: 'pointer', ...(item.isDeleted ? cancelledRowStyle : {}) }}
+            >
               <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.inventoryNumber}</TableCell>
               {/* INV-0031's 100-character name has no space; without this the table runs off the page. */}
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{item.name}</TableCell>
               <TableCell>{item.categoryName}</TableCell>
               <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
               <TableCell>{item.assignedTo ?? '—'}</TableCell>
-              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+              {/* Without this, a click on Zrušit or Obnovit also reached the row and opened the
+                  record's dialog under the confirmation. */}
+              <TableCell
+                align="right"
+                sx={{ whiteSpace: 'nowrap' }}
+                onClick={(event) => event.stopPropagation()}
+              >
                 <Tooltip title={openLabel}>
                   <IconButton
                     size="small"

@@ -94,6 +94,10 @@ export function EquipmentList() {
     cancelOrRestoreDialog.open(equipment)
   }
 
+  let equipmentIdWithOpenDialog: string | null = null
+  if (formDialog.isOpen) equipmentIdWithOpenDialog = formDialog.subject
+  else if (cancelOrRestoreDialog.isOpen) equipmentIdWithOpenDialog = cancelOrRestoreDialog.subject?.id ?? null
+
   const isFilteredOrSearched =
     params.search !== undefined || params.categoryId !== undefined || params.status !== undefined
 
@@ -135,6 +139,7 @@ export function EquipmentList() {
             items={equipment.data.items}
             sortBy={sortBy}
             sortDirection={sortDirection}
+            equipmentIdWithOpenDialog={equipmentIdWithOpenDialog}
             onSortColumnClick={sortByColumnOrToggleDirection}
             onOpenEquipmentClick={openFormDialog}
             onCancelOrRestoreEquipmentClick={openCancelOrRestoreDialog}
