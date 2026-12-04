@@ -121,8 +121,8 @@ public sealed class EquipmentService(
             return (CancelEquipmentOutcome.NotFound, null);
         }
 
-        // Version first, as in UpdateEquipmentAsync. INV-0034 in the hand-off data is Assigned and at
-        // version 7: a cancel with version 1 has to say the record changed, not that it's assigned.
+        // Version first, as in UpdateEquipmentAsync: an Assigned record cancelled with a stale version
+        // must say the record changed, not that it's assigned.
         if (stored.Version != request.Version)
         {
             return (CancelEquipmentOutcome.VersionConflict, null);
