@@ -7,6 +7,7 @@ import {
   TableHead,
   TableRow,
   TableSortLabel,
+  Tooltip,
 } from '@mui/material'
 
 import { EquipmentSortColumn, SortDirection, type EquipmentListItemResponse } from '@/api/model'
@@ -60,32 +61,40 @@ export function EquipmentTable({
         </TableRow>
       </TableHead>
       <TableBody>
-        {items.map((item) => (
-          <TableRow key={item.id} sx={item.isDeleted ? cancelledRowStyle : {}}>
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.inventoryNumber}</TableCell>
-            {/* INV-0031's 100-character name has no space; without this the table runs off the page. */}
-            <TableCell sx={{ overflowWrap: 'anywhere' }}>{item.name}</TableCell>
-            <TableCell>{item.categoryName}</TableCell>
-            <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
-            <TableCell>{item.assignedTo ?? '—'}</TableCell>
-            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-              <IconButton
-                size="small"
-                aria-label={`${item.isDeleted ? 'Zobrazit' : 'Upravit'} ${item.inventoryNumber}`}
-                onClick={() => onOpenEquipmentClick(item.id)}
-              >
-                {item.isDeleted ? <Visibility fontSize="small" /> : <Edit fontSize="small" />}
-              </IconButton>
-              <IconButton
-                size="small"
-                aria-label={`${item.isDeleted ? 'Obnovit' : 'Zrušit'} ${item.inventoryNumber}`}
-                onClick={() => onCancelOrRestoreEquipmentClick(item)}
-              >
-                {item.isDeleted ? <Restore fontSize="small" /> : <Block fontSize="small" />}
-              </IconButton>
-            </TableCell>
-          </TableRow>
-        ))}
+        {items.map((item) => {
+          const openLabel = item.isDeleted ? 'Zobrazit' : 'Detail / upravit'
+          const cancelOrRestoreLabel = item.isDeleted ? 'Obnovit' : 'Zrušit'
+          return (
+            <TableRow key={item.id} sx={item.isDeleted ? cancelledRowStyle : {}}>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.inventoryNumber}</TableCell>
+              {/* INV-0031's 100-character name has no space; without this the table runs off the page. */}
+              <TableCell sx={{ overflowWrap: 'anywhere' }}>{item.name}</TableCell>
+              <TableCell>{item.categoryName}</TableCell>
+              <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
+              <TableCell>{item.assignedTo ?? '—'}</TableCell>
+              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                <Tooltip title={openLabel}>
+                  <IconButton
+                    size="small"
+                    aria-label={`${openLabel} ${item.inventoryNumber}`}
+                    onClick={() => onOpenEquipmentClick(item.id)}
+                  >
+                    {item.isDeleted ? <Visibility fontSize="small" /> : <Edit fontSize="small" />}
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title={cancelOrRestoreLabel}>
+                  <IconButton
+                    size="small"
+                    aria-label={`${cancelOrRestoreLabel} ${item.inventoryNumber}`}
+                    onClick={() => onCancelOrRestoreEquipmentClick(item)}
+                  >
+                    {item.isDeleted ? <Restore fontSize="small" /> : <Block fontSize="small" />}
+                  </IconButton>
+                </Tooltip>
+              </TableCell>
+            </TableRow>
+          )
+        })}
       </TableBody>
     </Table>
   )
