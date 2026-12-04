@@ -12,8 +12,24 @@ public sealed class StartupDataCheck(
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await categoryRepository.ListCategoriesAsync(cancellationToken);
-        await equipmentRepository.ListEquipmentPageAsync(new EquipmentListQuery(), pageSize: 1, cancellationToken);
+        var categories = await categoryRepository.ListCategoriesAsync(cancellationToken);
+        var allEquipment = await equipmentRepository.ListEquipmentPageAsync(
+            new EquipmentListQuery { IncludeCancelled = true },
+            pageSize: int.MaxValue,
+            cancellationToken);
+
+        // The list looks up each record's category name, so one record with a missing category would
+        // make every list request fail.
+        var categoryIds = categories.Select(category => category.Id).ToHashSet();
+        var withUnknownCategory = allEquipment.Items.FirstOrDefault(
+            equipment => !categoryIds.Contains(equipment.CategoryId));
+
+        if (withUnknownCategory is not null)
+        {
+            throw new InvalidDataException(
+                $"Equipment {withUnknownCategory.InventoryNumber} has category {withUnknownCategory.CategoryId}, " +
+                "which categories.json doesn't contain.");
+        }
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

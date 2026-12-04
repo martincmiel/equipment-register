@@ -29,4 +29,16 @@ public sealed class StartupDataCheckTests
 
         Assert.Contains(fileName, exception.Message);
     }
+
+    [Fact]
+    public async Task Equipment_in_a_category_that_does_not_exist_stops_the_app_from_starting()
+    {
+        await using var factory = new ApiFactory();
+        await File.WriteAllTextAsync(Path.Combine(factory.DataDirectory, "categories.json"), "[]");
+
+        var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+
+        Assert.Contains("INV-0001", exception.Message);
+        Assert.Contains("6f1f6d0c-1b1e-4c55-9a0a-000000000001", exception.Message);
+    }
 }
