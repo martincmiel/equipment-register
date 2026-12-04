@@ -56,7 +56,7 @@ through HTTP against a copy of the data folder.
 | Inventory number can be changed on edit ¹ | – | yes | 200 | `Inventory_number_can_be_changed_to_a_free_one` |
 | Name required, max 100 characters | validator | yes | 400 at `Name` | `Name_is_required_and_at_most_100_characters` |
 | Category required and existing | validator | yes | 400 at `CategoryId` | `Category_is_required_and_must_exist` |
-| Status required | validator | yes | 400 at `Status` | `Status_is_required_and_must_be_known` |
+| Status required, exactly one of the four | validator | yes | 400 at `Status` | `Status_is_required_and_must_be_known`, `Status_combinations_and_zero_are_rejected` |
 | `Assigned` requires an employee name (max 100) and an assignment date | validator | yes | 400 at `AssignedTo` / `AssignedDate` | `Assigned_requires_a_person_and_an_assignment_date` |
 | Other statuses require both to be empty | validator | yes | 400 at `AssignedTo` / `AssignedDate` | `Other_statuses_require_no_person_and_no_assignment_date` |
 | Assignment date not before the purchase date ¹ | validator | yes | 400 at `AssignedDate` | `Assignment_date_cannot_be_before_the_purchase_date` |

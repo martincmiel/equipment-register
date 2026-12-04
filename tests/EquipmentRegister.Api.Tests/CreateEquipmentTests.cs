@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EquipmentRegister.Application.Dtos;
 using EquipmentRegister.Application.Entities;
 using Microsoft.AspNetCore.Mvc;
@@ -160,6 +161,19 @@ public sealed class CreateEquipmentTests(ApiFactory factory) : IClassFixture<Api
     public async Task Status_is_required_and_must_be_known(int? status)
     {
         var response = await PostEquipment(ValidRequest() with { Status = (EquipmentStatus?)status });
+
+        await AssertValidationProblemAt(response, "Status");
+    }
+
+    [Theory]
+    [InlineData("\"Assigned, InRepair\"")]
+    [InlineData("0")]
+    public async Task Status_combinations_and_zero_are_rejected(string statusJson)
+    {
+        var body = JsonSerializer.SerializeToNode(ValidRequest(), JsonSerializerOptions.Web)!.AsObject();
+        body["status"] = JsonNode.Parse(statusJson);
+
+        var response = await _client.PostAsJsonAsync("/api/equipment", body);
 
         await AssertValidationProblemAt(response, "Status");
     }

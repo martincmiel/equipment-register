@@ -143,6 +143,8 @@ public sealed class ListEquipmentTests(ApiFactory factory) : IClassFixture<ApiFa
     [InlineData("sortDirection=up")]
     [InlineData("status=Lost")]
     [InlineData("status=99")]
+    [InlineData("status=Assigned,InRepair")]
+    [InlineData("status=0")]
     [InlineData("categoryId=not-a-guid")]
     public async Task Invalid_query_is_a_validation_problem(string query)
     {
