@@ -1,3 +1,4 @@
+using EquipmentRegister.Api;
 using EquipmentRegister.Application.Repositories;
 using EquipmentRegister.Application.Services;
 using EquipmentRegister.Persistence;
@@ -18,6 +19,7 @@ builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<IEquipmentRepository>(new JsonEquipmentRepository(dataDirectory));
 builder.Services.AddSingleton<ICategoryRepository>(new JsonCategoryRepository(dataDirectory));
 builder.Services.AddScoped<EquipmentService>();
+builder.Services.AddHostedService<StartupDataCheck>();
 
 var app = builder.Build();
 
