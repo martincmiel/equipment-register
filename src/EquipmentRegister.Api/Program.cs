@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using EquipmentRegister.Api;
 using EquipmentRegister.Application.Dtos;
 using EquipmentRegister.Application.Repositories;
@@ -15,7 +16,13 @@ var dataDirectory = Path.GetFullPath(
         ?? throw new InvalidOperationException("Storage:DataDirectory is not set."),
     builder.Environment.ContentRootPath);
 
-builder.Services.AddControllers();
+// Numbers must arrive as JSON numbers. By default "25990" is accepted as a price, and the OpenAPI
+// document types every number as number-or-string. The MVC option sets what the controllers accept,
+// the HTTP option what the document says; with only one of them, the two disagree.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();

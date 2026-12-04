@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using EquipmentRegister.Application.Dtos;
 using EquipmentRegister.Application.Entities;
 using Microsoft.AspNetCore.Mvc;
@@ -252,6 +253,18 @@ public sealed class CreateEquipmentTests(ApiFactory factory) : IClassFixture<Api
         });
 
         await AssertValidationProblemAt(response, "PurchasePrice");
+    }
+
+    [Fact]
+    public async Task Price_sent_as_text_is_rejected()
+    {
+        var body = JsonSerializer.SerializeToNode(ValidRequest(), JsonSerializerOptions.Web)!.AsObject();
+        body["purchasePrice"] = "25990";
+
+        var response = await _client.PostAsJsonAsync("/api/equipment", body);
+
+        var problem = await AssertValidationProblem(response);
+        Assert.Contains("$.purchasePrice", problem.Errors.Keys);
     }
 
     [Fact]
