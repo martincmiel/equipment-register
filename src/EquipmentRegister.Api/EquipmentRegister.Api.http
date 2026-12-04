@@ -1,0 +1,3 @@
+@host = localhost:5084
+
+GET http://{{host}}/health
