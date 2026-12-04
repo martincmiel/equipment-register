@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace EquipmentRegister.Api.Tests;
 
 public sealed class StartupDataCheckTests
@@ -39,6 +41,21 @@ public sealed class StartupDataCheckTests
         var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
 
         Assert.Contains("INV-0001", exception.Message);
+        Assert.Contains("6f1f6d0c-1b1e-4c55-9a0a-000000000001", exception.Message);
+    }
+
+    [Fact]
+    public async Task Category_listed_twice_stops_the_app_from_starting()
+    {
+        await using var factory = new ApiFactory();
+        var filePath = Path.Combine(factory.DataDirectory, "categories.json");
+        var categories = JsonNode.Parse(await File.ReadAllTextAsync(filePath))!.AsArray();
+        categories.Add(categories[0]!.DeepClone());
+        await File.WriteAllTextAsync(filePath, categories.ToJsonString());
+
+        var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+
+        Assert.Contains("categories.json", exception.Message);
         Assert.Contains("6f1f6d0c-1b1e-4c55-9a0a-000000000001", exception.Message);
     }
 }

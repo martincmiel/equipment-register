@@ -18,9 +18,18 @@ public sealed class StartupDataCheck(
             pageSize: int.MaxValue,
             cancellationToken);
 
-        // The list looks up each record's category name, so one record with a missing category would
-        // make every list request fail.
-        var categoryIds = categories.Select(category => category.Id).ToHashSet();
+        // The list looks up each record's category name by id, so a duplicate category id, or a record
+        // whose category is missing, would make every list request fail.
+        var categoryIds = new HashSet<Guid>();
+
+        foreach (var category in categories)
+        {
+            if (!categoryIds.Add(category.Id))
+            {
+                throw new InvalidDataException($"categories.json contains category {category.Id} more than once.");
+            }
+        }
+
         var withUnknownCategory = allEquipment.Items.FirstOrDefault(
             equipment => !categoryIds.Contains(equipment.CategoryId));
 
