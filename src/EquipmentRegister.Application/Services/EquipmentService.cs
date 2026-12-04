@@ -3,15 +3,19 @@ using EquipmentRegister.Application.Dtos;
 using EquipmentRegister.Application.Entities;
 using EquipmentRegister.Application.Repositories;
 using FluentValidation;
+using Microsoft.Extensions.Logging;
 
 namespace EquipmentRegister.Application.Services;
 
 public sealed class EquipmentService(
     IEquipmentRepository equipmentRepository,
     ICategoryRepository categoryRepository,
-    IValidator<EquipmentRequest> equipmentRequestValidator)
+    IValidator<EquipmentRequest> equipmentRequestValidator,
+    ILogger<EquipmentService> logger)
 {
     public const int PageSize = 10;
+
+    private const string OutdatedVersionReason = "the version is outdated";
 
     public async Task<PagedResult<EquipmentListItemResponse>> ListEquipmentPageAsync(
         EquipmentListQuery query,
@@ -55,6 +59,13 @@ public sealed class EquipmentService(
         var equipment = EquipmentMapping.MapValidRequestToNewEquipment(trimmedRequest);
         var outcome = await equipmentRepository.AddEquipmentAsync(equipment, cancellationToken);
 
+        // Logged before the switch, not in it: turned into a switch statement so that a case can log,
+        // it builds even with an outcome left out. CS8509 checks only switch expressions.
+        if (outcome == AddEquipmentOutcome.Added)
+        {
+            LogSavedChange(equipment, "created");
+        }
+
         return outcome switch
         {
             AddEquipmentOutcome.Added =>
@@ -79,11 +90,13 @@ public sealed class EquipmentService(
 
         if (stored.Version != request.Version)
         {
+            LogRefusedChange(stored, "updated", request.Version, OutdatedVersionReason);
             return (UpdateEquipmentOutcome.VersionConflict, null, null);
         }
 
         if (stored.IsDeleted)
         {
+            LogRefusedChange(stored, "updated", request.Version, "the record is cancelled");
             return (UpdateEquipmentOutcome.Cancelled, null, null);
         }
 
@@ -97,6 +110,15 @@ public sealed class EquipmentService(
 
         var updated = EquipmentMapping.MapValidRequestToUpdatedEquipment(stored, trimmedRequest);
         var outcome = await equipmentRepository.ReplaceEquipmentAsync(updated, request.Version, cancellationToken);
+
+        if (outcome == ReplaceEquipmentOutcome.Replaced)
+        {
+            LogSavedChange(updated, "updated");
+        }
+        else if (outcome == ReplaceEquipmentOutcome.VersionConflict)
+        {
+            LogRefusedChange(stored, "updated", request.Version, OutdatedVersionReason);
+        }
 
         return outcome switch
         {
@@ -125,16 +147,19 @@ public sealed class EquipmentService(
         // must say the record changed, not that it's assigned.
         if (stored.Version != request.Version)
         {
+            LogRefusedChange(stored, "cancelled", request.Version, OutdatedVersionReason);
             return (CancelEquipmentOutcome.VersionConflict, null);
         }
 
         if (stored.IsDeleted)
         {
+            LogRefusedChange(stored, "cancelled", request.Version, "the record is already cancelled");
             return (CancelEquipmentOutcome.AlreadyCancelled, null);
         }
 
         if (stored.Status == EquipmentStatus.Assigned)
         {
+            LogRefusedChange(stored, "cancelled", request.Version, "the equipment is assigned");
             return (CancelEquipmentOutcome.Assigned, null);
         }
 
@@ -145,6 +170,15 @@ public sealed class EquipmentService(
         stored.UpdatedAt = now;
 
         var outcome = await equipmentRepository.ReplaceEquipmentAsync(stored, request.Version, cancellationToken);
+
+        if (outcome == ReplaceEquipmentOutcome.Replaced)
+        {
+            LogSavedChange(stored, "cancelled");
+        }
+        else if (outcome == ReplaceEquipmentOutcome.VersionConflict)
+        {
+            LogRefusedChange(stored, "cancelled", request.Version, OutdatedVersionReason);
+        }
 
         return outcome switch
         {
@@ -170,11 +204,13 @@ public sealed class EquipmentService(
 
         if (stored.Version != request.Version)
         {
+            LogRefusedChange(stored, "restored", request.Version, OutdatedVersionReason);
             return (RestoreEquipmentOutcome.VersionConflict, null);
         }
 
         if (!stored.IsDeleted)
         {
+            LogRefusedChange(stored, "restored", request.Version, "the record is not cancelled");
             return (RestoreEquipmentOutcome.NotCancelled, null);
         }
 
@@ -184,6 +220,15 @@ public sealed class EquipmentService(
         stored.UpdatedAt = DateTimeOffset.UtcNow;
 
         var outcome = await equipmentRepository.ReplaceEquipmentAsync(stored, request.Version, cancellationToken);
+
+        if (outcome == ReplaceEquipmentOutcome.Replaced)
+        {
+            LogSavedChange(stored, "restored");
+        }
+        else if (outcome == ReplaceEquipmentOutcome.VersionConflict)
+        {
+            LogRefusedChange(stored, "restored", request.Version, OutdatedVersionReason);
+        }
 
         return outcome switch
         {
@@ -201,6 +246,21 @@ public sealed class EquipmentService(
 
         return categories.Select(CategoryMapping.MapCategoryToResponse).ToList();
     }
+
+    private void LogSavedChange(Equipment equipment, string change) => logger.LogInformation(
+        "Equipment {InventoryNumber} ({EquipmentId}) {Change}, now version {Version}",
+        equipment.InventoryNumber,
+        equipment.Id,
+        change,
+        equipment.Version);
+
+    private void LogRefusedChange(Equipment stored, string change, int sentVersion, string reason) => logger.LogInformation(
+        "Equipment {InventoryNumber} ({EquipmentId}) not {Change}: {Reason} (version sent: {SentVersion})",
+        stored.InventoryNumber,
+        stored.Id,
+        change,
+        reason,
+        sentVersion);
 
     private static EquipmentRequest TrimTextFieldsAndTurnBlankIntoNull(EquipmentRequest request) => request with
     {
