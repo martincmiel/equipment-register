@@ -159,9 +159,11 @@ export function EquipmentList() {
         />
       )}
 
+      {/* Without the prefix, this key and the form dialog's were both 1 after one open of each, and
+          React warned about two siblings with the same key. */}
       {cancelOrRestoreDialog.subject !== null && (
         <CancelOrRestoreEquipmentDialog
-          key={cancelOrRestoreDialogKey}
+          key={`cancel-or-restore-${cancelOrRestoreDialogKey}`}
           open={cancelOrRestoreDialog.isOpen}
           equipment={cancelOrRestoreDialog.subject}
           onClose={cancelOrRestoreDialog.close}
