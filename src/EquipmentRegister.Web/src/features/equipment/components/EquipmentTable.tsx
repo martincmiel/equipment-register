@@ -1,5 +1,6 @@
-import { Block, Edit, Restore, Visibility } from '@mui/icons-material'
+import { Block, Edit, Restore, Visibility, WarningAmber } from '@mui/icons-material'
 import {
+  Chip,
   IconButton,
   Table,
   TableBody,
@@ -12,6 +13,7 @@ import {
 
 import { EquipmentSortColumn, SortDirection, type EquipmentListItemResponse } from '@/api/model'
 import { equipmentStatusLabels } from '@/features/equipment/utils/equipmentStatusLabels'
+import { formatIsoDateInCzech } from '@/lib/formatIsoDateInCzech'
 
 const cancelledRowStyle = { '& td': { textDecoration: 'line-through', color: 'text.secondary' } }
 
@@ -76,7 +78,20 @@ export function EquipmentTable({
             >
               <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.inventoryNumber}</TableCell>
               {/* INV-0031's 100-character name has no space; without this the table runs off the page. */}
-              <TableCell sx={{ overflowWrap: 'anywhere' }}>{item.name}</TableCell>
+              <TableCell sx={{ overflowWrap: 'anywhere' }}>
+                {item.name}
+                {item.warrantyEndsWithin30Days && item.warrantyUntil !== null && (
+                  // The text keeps the default colour: MUI's warning orange as text on white is below
+                  // 4.5:1, so only the border and the icon are orange.
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    icon={<WarningAmber />}
+                    label={`Záruka do ${formatIsoDateInCzech(item.warrantyUntil)}`}
+                    sx={{ ml: 1, borderColor: 'warning.main', '& .MuiChip-icon': { color: 'warning.main' } }}
+                  />
+                )}
+              </TableCell>
               <TableCell>{item.categoryName}</TableCell>
               <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
               <TableCell>{item.assignedTo ?? '—'}</TableCell>
