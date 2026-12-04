@@ -8,6 +8,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The sort switches over enums have no `_ =>` arm. CS8524 (unnamed enum values like
+         (SortDirection)7) would force one, and that arm would also hide CS8509, which is what
+         catches a new enum value nobody handles. So CS8509 fails the build instead. -->
+    <NoWarn>$(NoWarn);CS8524</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
   </PropertyGroup>
 
 </Project>

@@ -15,6 +15,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.AddSingleton<IEquipmentRepository>(new JsonEquipmentRepository(dataDirectory));
 builder.Services.AddSingleton<ICategoryRepository>(new JsonCategoryRepository(dataDirectory));
 builder.Services.AddScoped<EquipmentService>();
 
