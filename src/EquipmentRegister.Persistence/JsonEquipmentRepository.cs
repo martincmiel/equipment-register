@@ -52,6 +52,32 @@ public sealed class JsonEquipmentRepository(string dataDirectory) : IEquipmentRe
         return allEquipment.FirstOrDefault(equipment => equipment.Id == id);
     }
 
+    public async Task<AddEquipmentOutcome> AddEquipmentAsync(Equipment equipment, CancellationToken cancellationToken)
+    {
+        // Check and write under one lock: two parallel adds of one number would otherwise both pass
+        // the check before either writes.
+        await _fileLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            var allEquipment = await JsonDataFile.ReadListAsync<Equipment>(_filePath, cancellationToken);
+
+            if (allEquipment.Any(stored => stored.InventoryNumber == equipment.InventoryNumber))
+            {
+                return AddEquipmentOutcome.DuplicateInventoryNumber;
+            }
+
+            allEquipment.Add(equipment);
+            await JsonDataFile.WriteListAsync(_filePath, allEquipment, cancellationToken);
+
+            return AddEquipmentOutcome.Added;
+        }
+        finally
+        {
+            _fileLock.Release();
+        }
+    }
+
     private async Task<List<Equipment>> ReadAllEquipmentAsync(CancellationToken cancellationToken)
     {
         await _fileLock.WaitAsync(cancellationToken);

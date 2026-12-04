@@ -18,6 +18,26 @@ public static class EquipmentMapping
         Version = equipment.Version,
     };
 
+    // Only for a request that passed validation: the required fields are no longer null here.
+    public static Equipment MapValidRequestToNewEquipment(EquipmentRequest request) => new()
+    {
+        Id = Guid.NewGuid(),
+        InventoryNumber = request.InventoryNumber!,
+        Name = request.Name!,
+        CategoryId = request.CategoryId!.Value,
+        Status = request.Status!.Value,
+        AssignedTo = request.AssignedTo,
+        AssignedDate = request.AssignedDate,
+        PurchaseDate = request.PurchaseDate!.Value,
+        PurchasePrice = request.PurchasePrice!.Value,
+        WarrantyUntil = request.WarrantyUntil,
+        Note = request.Note,
+        IsDeleted = false,
+        DeletedAt = null,
+        Version = 1,
+        UpdatedAt = DateTimeOffset.UtcNow,
+    };
+
     public static EquipmentResponse MapEquipmentToResponse(Equipment equipment) => new()
     {
         Id = equipment.Id,

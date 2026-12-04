@@ -17,4 +17,11 @@ public interface IEquipmentRepository
 
     /// <summary>The equipment with this id, cancelled or not; <c>null</c> if there is none.</summary>
     Task<Equipment?> GetEquipmentByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds the equipment unless another record, cancelled ones included, already has its inventory
+    /// number. The check and the write happen as one step, so two parallel adds of one number can't
+    /// both succeed.
+    /// </summary>
+    Task<AddEquipmentOutcome> AddEquipmentAsync(Equipment equipment, CancellationToken cancellationToken);
 }

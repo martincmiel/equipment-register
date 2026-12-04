@@ -4,6 +4,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The controllers' switches over service outcomes have no `_ =>` arm. CS8524 (unnamed enum
+         values like (CreateEquipmentOutcome)7) would force one, and that arm would also hide CS8509,
+         which is what catches a new outcome nobody handles. So CS8509 fails the build instead. -->
+    <NoWarn>$(NoWarn);CS8524</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

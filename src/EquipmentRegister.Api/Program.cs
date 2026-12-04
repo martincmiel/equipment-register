@@ -1,7 +1,10 @@
 using EquipmentRegister.Api;
+using EquipmentRegister.Application.Dtos;
 using EquipmentRegister.Application.Repositories;
 using EquipmentRegister.Application.Services;
+using EquipmentRegister.Application.Validation;
 using EquipmentRegister.Persistence;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +21,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<IEquipmentRepository>(new JsonEquipmentRepository(dataDirectory));
 builder.Services.AddSingleton<ICategoryRepository>(new JsonCategoryRepository(dataDirectory));
+builder.Services.AddScoped<IValidator<EquipmentRequest>, EquipmentRequestValidator>();
 builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddHostedService<StartupDataCheck>();
 

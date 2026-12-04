@@ -63,6 +63,39 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
         return Ok(equipment);
     }
 
+    /// <summary>Creates equipment. The server sets the id, version 1 and the update time.</summary>
+    /// <param name="request">The new equipment.</param>
+    [HttpPost(Name = "CreateEquipment")]
+    [Consumes("application/json")]
+    [ProducesResponseType<EquipmentResponse>(StatusCodes.Status201Created, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<EquipmentResponse>> CreateEquipment(
+        EquipmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (outcome, equipment, errors) = await equipmentService.CreateEquipmentAsync(request, cancellationToken);
+
+        return outcome switch
+        {
+            CreateEquipmentOutcome.Created =>
+                CreatedAtAction(nameof(GetEquipmentById), new { id = equipment!.Id }, equipment),
+            CreateEquipmentOutcome.Invalid => CreateValidationProblem(errors!),
+        };
+    }
+
+    private ActionResult CreateValidationProblem(IDictionary<string, string[]> errors)
+    {
+        foreach (var (field, messages) in errors)
+        {
+            foreach (var message in messages)
+            {
+                ModelState.AddModelError(field, message);
+            }
+        }
+
+        return ValidationProblem(title: "Neplatné údaje", modelStateDictionary: ModelState);
+    }
+
     private ObjectResult CreateEquipmentNotFoundProblem(Guid id) => Problem(
         statusCode: StatusCodes.Status404NotFound,
         title: "Záznam nenalezen",

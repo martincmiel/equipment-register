@@ -46,27 +46,31 @@ The API enforces every rule. The dialog checks the field rules too, for quick fe
 server decides. The validator and the service live in `Application`, the repository in
 `Persistence`.
 
-| Rule | Enforced in | Client | API response |
-|---|---|---|---|
-| Inventory number required, format `INV-0000` | validator | yes | 400 at `InventoryNumber` |
-| Inventory number unique, including cancelled records | repository, under the write lock | – | 400 at `InventoryNumber` |
-| Name required, max 100 characters | validator | yes | 400 at `Name` |
-| Category required and existing | validator | yes | 400 at `CategoryId` |
-| Status required | validator | yes | 400 at `Status` |
-| `Assigned` requires an employee name (max 100) and an assignment date | validator | yes | 400 at `AssignedTo` / `AssignedDate` |
-| Other statuses require both to be empty | validator | yes | 400 at `AssignedTo` / `AssignedDate` |
-| Assignment date not before the purchase date ¹ | validator | yes | 400 at `AssignedDate` |
-| Purchase date required, not in the future | validator | yes | 400 at `PurchaseDate` |
-| Warranty end not before the purchase date | validator | yes | 400 at `WarrantyUntil` |
-| Price required, at least 0, at most 2 decimals | validator | yes | 400 at `PurchasePrice` |
-| Note max 1000 characters | validator | yes | 400 at `Note` |
-| A save with an outdated `Version` fails | service, then repository under the write lock | – | 409 |
-| `Assigned` equipment can't be cancelled | service | – | 409 |
-| A cancelled record is read-only until restored ¹ | service | – | 409 |
-| Only an active record can be cancelled, only a cancelled one restored | service | – | 409 |
-| Unknown id | service | – | 404 |
+The Test column names the test method in `tests/EquipmentRegister.Api.Tests`. Each test goes
+through HTTP against a copy of the data folder. A dash marks a rule whose endpoint isn't built yet.
 
-Text values are trimmed, and a blank value counts as empty. "Today" is the server's local date.
+| Rule | Enforced in | Client | API response | Test |
+|---|---|---|---|---|
+| Inventory number required, format `INV-0000` | validator | yes | 400 at `InventoryNumber` | `Inventory_number_is_required_in_the_form_INV_and_four_digits` |
+| Inventory number unique, including cancelled records | repository, under the write lock | – | 400 at `InventoryNumber` | `Inventory_number_must_be_unique_including_cancelled_records` |
+| Name required, max 100 characters | validator | yes | 400 at `Name` | `Name_is_required_and_at_most_100_characters` |
+| Category required and existing | validator | yes | 400 at `CategoryId` | `Category_is_required_and_must_exist` |
+| Status required | validator | yes | 400 at `Status` | `Status_is_required_and_must_be_known` |
+| `Assigned` requires an employee name (max 100) and an assignment date | validator | yes | 400 at `AssignedTo` / `AssignedDate` | `Assigned_requires_a_person_and_an_assignment_date` |
+| Other statuses require both to be empty | validator | yes | 400 at `AssignedTo` / `AssignedDate` | `Other_statuses_require_no_person_and_no_assignment_date` |
+| Assignment date not before the purchase date ¹ | validator | yes | 400 at `AssignedDate` | `Assignment_date_cannot_be_before_the_purchase_date` |
+| Purchase date required, not in the future | validator | yes | 400 at `PurchaseDate` | `Purchase_date_is_required_and_not_in_the_future` |
+| Warranty end not before the purchase date | validator | yes | 400 at `WarrantyUntil` | `Warranty_cannot_end_before_the_purchase_date` |
+| Price required, at least 0, at most 2 decimals | validator | yes | 400 at `PurchasePrice` | `Price_is_required_not_negative_and_has_at_most_two_decimals` |
+| Note max 1000 characters | validator | yes | 400 at `Note` | `Note_is_at_most_1000_characters` |
+| A save with an outdated `Version` fails | service, then repository under the write lock | – | 409 | – |
+| `Assigned` equipment can't be cancelled | service | – | 409 | – |
+| A cancelled record is read-only until restored ¹ | service | – | 409 | – |
+| Only an active record can be cancelled, only a cancelled one restored | service | – | 409 | – |
+| Unknown id | service | – | 404 | `Unknown_id_is_a_not_found_problem_naming_the_id` |
+
+Text values are trimmed, and a blank value counts as empty
+(`Text_is_trimmed_and_blank_text_counts_as_empty`). "Today" is the server's local date.
 
 ¹ Not in the assignment:
 
