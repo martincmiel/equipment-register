@@ -16,9 +16,11 @@ import { useListCategories } from '@/api/categories/categories'
 import { useListEquipment } from '@/api/equipment/equipment'
 import { EquipmentSortColumn, SortDirection, type ListEquipmentParams } from '@/api/model'
 import { EquipmentFilters } from '@/features/equipment/components/EquipmentFilters'
+import { EquipmentFormDialog } from '@/features/equipment/components/EquipmentFormDialog'
 import { EquipmentTable } from '@/features/equipment/components/EquipmentTable'
 import type { EquipmentListFilters } from '@/features/equipment/types/equipmentListFilters'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { useDialogWith } from '@/hooks/useDialogState'
 import { getErrorMessageForUser } from '@/lib/getErrorMessageForUser'
 
 export function EquipmentList() {
@@ -44,6 +46,10 @@ export function EquipmentList() {
   }
   const equipment = useListEquipment(params, { query: { placeholderData: keepPreviousData } })
   const categories = useListCategories()
+  const formDialog = useDialogWith<string>()
+  // A new key per open remounts the form. Without it, reopening the same record still shows the
+  // changes discarded on close.
+  const [formDialogKey, setFormDialogKey] = useState(0)
 
   // When records disappear (someone cancels them), the current page can end up past the last one,
   // which the API returns empty. Moving back during render keeps the pagination from drawing a page
@@ -66,6 +72,11 @@ export function EquipmentList() {
       setSortDirection(SortDirection.Asc)
     }
     setPage(1)
+  }
+
+  function openFormDialog(equipmentId: string) {
+    setFormDialogKey((key) => key + 1)
+    formDialog.open(equipmentId)
   }
 
   const isFilteredOrSearched =
@@ -110,6 +121,7 @@ export function EquipmentList() {
             sortBy={sortBy}
             sortDirection={sortDirection}
             onSortColumnClick={sortByColumnOrToggleDirection}
+            onOpenEquipmentClick={openFormDialog}
           />
           <TablePagination
             component="div"
@@ -120,6 +132,15 @@ export function EquipmentList() {
             onPageChange={(_event, zeroBasedPage) => setPage(zeroBasedPage + 1)}
           />
         </Paper>
+      )}
+
+      {formDialog.hasOpened && (
+        <EquipmentFormDialog
+          key={formDialogKey}
+          open={formDialog.isOpen}
+          equipmentId={formDialog.subject}
+          onClose={formDialog.close}
+        />
       )}
     </Stack>
   )

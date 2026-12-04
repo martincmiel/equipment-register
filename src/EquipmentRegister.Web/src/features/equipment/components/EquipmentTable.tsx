@@ -1,4 +1,13 @@
-import { Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel } from '@mui/material'
+import { Edit, Visibility } from '@mui/icons-material'
+import {
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TableSortLabel,
+} from '@mui/material'
 
 import { EquipmentSortColumn, SortDirection, type EquipmentListItemResponse } from '@/api/model'
 import { equipmentStatusLabels } from '@/features/equipment/utils/equipmentStatusLabels'
@@ -10,6 +19,7 @@ type EquipmentTableProps = {
   sortBy: EquipmentSortColumn
   sortDirection: SortDirection
   onSortColumnClick: (column: EquipmentSortColumn) => void
+  onOpenEquipmentClick: (equipmentId: string) => void
 }
 
 export function EquipmentTable({
@@ -17,6 +27,7 @@ export function EquipmentTable({
   sortBy,
   sortDirection,
   onSortColumnClick,
+  onOpenEquipmentClick,
 }: EquipmentTableProps) {
   function renderSortableHeaderCell(column: EquipmentSortColumn, label: string) {
     const isActive = sortBy === column
@@ -43,6 +54,7 @@ export function EquipmentTable({
           <TableCell>Kategorie</TableCell>
           {renderSortableHeaderCell(EquipmentSortColumn.Status, 'Stav')}
           <TableCell>Přiděleno</TableCell>
+          <TableCell align="right">Akce</TableCell>
         </TableRow>
       </TableHead>
       <TableBody>
@@ -54,6 +66,15 @@ export function EquipmentTable({
             <TableCell>{item.categoryName}</TableCell>
             <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
             <TableCell>{item.assignedTo ?? '—'}</TableCell>
+            <TableCell align="right">
+              <IconButton
+                size="small"
+                aria-label={`${item.isDeleted ? 'Zobrazit' : 'Upravit'} ${item.inventoryNumber}`}
+                onClick={() => onOpenEquipmentClick(item.id)}
+              >
+                {item.isDeleted ? <Visibility fontSize="small" /> : <Edit fontSize="small" />}
+              </IconButton>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

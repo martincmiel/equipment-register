@@ -1,0 +1,170 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Alert, Button, CircularProgress, DialogActions, DialogContent, Stack } from '@mui/material'
+import { isAxiosError } from 'axios'
+import { useForm } from 'react-hook-form'
+
+import { useListCategories } from '@/api/categories/categories'
+import {
+  useCreateEquipment,
+  useGetEquipmentById,
+  useUpdateEquipment,
+} from '@/api/equipment/equipment'
+import { ConfirmActionDialog } from '@/components/ConfirmActionDialog'
+import { Dialog } from '@/components/Dialog'
+import { EquipmentFormFields } from '@/features/equipment/components/EquipmentFormFields'
+import type { ValidatedEquipmentFormValues } from '@/features/equipment/types/validatedEquipmentFormValues'
+import {
+  mapEquipmentToFormValues,
+  mapFormValuesToEquipmentRequest,
+} from '@/features/equipment/utils/equipmentFormMapping'
+import { equipmentFormSchema } from '@/features/equipment/utils/equipmentFormSchema'
+import { isEquipmentFormField } from '@/features/equipment/utils/isEquipmentFormField'
+import { useDialogState } from '@/hooks/useDialogState'
+import { getErrorMessageForUser } from '@/lib/getErrorMessageForUser'
+import { getValidationErrorsByField } from '@/lib/getValidationErrorsByField'
+
+type EquipmentFormDialogProps = {
+  open: boolean
+  /** `null` creates a new record. */
+  equipmentId: string | null
+  onClose: () => void
+}
+
+export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFormDialogProps) {
+  const categories = useListCategories()
+  const equipmentQuery = useGetEquipmentById(equipmentId ?? '', {
+    query: {
+      enabled: equipmentId !== null,
+      // The form follows this data, so a refetch that found a newer version would replace what the
+      // user is typing. Saving gets a 409 instead, and its button loads the newer version.
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
+  })
+  const equipment = equipmentQuery.data
+  const createEquipment = useCreateEquipment()
+  const updateEquipment = useUpdateEquipment()
+  const discardChangesConfirmation = useDialogState()
+
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { isDirty, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(equipmentFormSchema),
+    defaultValues: mapEquipmentToFormValues(null),
+    ...(equipment ? { values: mapEquipmentToFormValues(equipment) } : {}),
+  })
+
+  const isReadOnly = equipment?.isDeleted === true
+  const loadError = categories.error ?? equipmentQuery.error
+  const isLoading = categories.isPending || (equipmentId !== null && equipmentQuery.isPending)
+  const isFormShown = loadError === null && !isLoading
+  const saveError = createEquipment.error ?? updateEquipment.error
+  const isSaveErrorShownAtFields = Object.keys(getValidationErrorsByField(saveError)).some(isEquipmentFormField)
+  const isConflict = isAxiosError(saveError) && saveError.response?.status === 409
+
+  async function saveAndClose(values: ValidatedEquipmentFormValues) {
+    const request = mapFormValuesToEquipmentRequest(values)
+    try {
+      // For an existing record the form is shown only once it has loaded, so `equipment` is set.
+      if (equipment) {
+        await updateEquipment.mutateAsync({
+          id: equipment.id,
+          data: { ...request, version: equipment.version },
+        })
+      } else {
+        await createEquipment.mutateAsync({ data: request })
+      }
+      onClose()
+    } catch (error) {
+      for (const [field, message] of Object.entries(getValidationErrorsByField(error))) {
+        if (isEquipmentFormField(field)) setError(field, { message })
+      }
+    }
+  }
+
+  async function loadNewerVersion() {
+    updateEquipment.reset()
+    await equipmentQuery.refetch()
+  }
+
+  function closeUnlessUnsavedChanges() {
+    if (isSubmitting) return
+    if (isDirty) discardChangesConfirmation.open()
+    else onClose()
+  }
+
+  let title = 'Upravit záznam'
+  if (equipmentId === null) title = 'Nový záznam'
+  else if (isReadOnly) title = 'Zrušený záznam'
+
+  return (
+    <>
+      <Dialog
+        open={open}
+        onClose={closeUnlessUnsavedChanges}
+        title={title}
+        closeOnBackdropClick={isReadOnly}
+        maxWidth="sm"
+        fullWidth
+      >
+        <form noValidate onSubmit={handleSubmit(saveAndClose)}>
+          <DialogContent>
+            <Stack spacing={2}>
+              {loadError !== null && <Alert severity="error">{getErrorMessageForUser(loadError)}</Alert>}
+              {loadError === null && isLoading && <CircularProgress sx={{ alignSelf: 'center' }} />}
+              {isFormShown && isReadOnly && (
+                <Alert severity="info">Zrušený záznam nelze upravit. Nejdřív ho obnovte.</Alert>
+              )}
+              {saveError !== null && !isSaveErrorShownAtFields && (
+                <Alert
+                  severity="error"
+                  action={
+                    isConflict && (
+                      <Button color="inherit" size="small" onClick={() => void loadNewerVersion()}>
+                        Načíst znovu
+                      </Button>
+                    )
+                  }
+                >
+                  {getErrorMessageForUser(saveError)}
+                </Alert>
+              )}
+              {isFormShown && (
+                <EquipmentFormFields
+                  control={control}
+                  categories={categories.data ?? []}
+                  isReadOnly={isReadOnly}
+                />
+              )}
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={closeUnlessUnsavedChanges} disabled={isSubmitting}>
+              Zavřít
+            </Button>
+            {isFormShown && !isReadOnly && (
+              <Button type="submit" variant="contained" loading={isSubmitting}>
+                Uložit
+              </Button>
+            )}
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      <ConfirmActionDialog
+        open={discardChangesConfirmation.isOpen}
+        onClose={discardChangesConfirmation.close}
+        onConfirm={() => {
+          discardChangesConfirmation.close()
+          onClose()
+        }}
+        title="Zahodit změny?"
+        message="Formulář má neuložené změny. Když ho zavřete, ztratí se."
+        confirmLabel="Zahodit změny"
+      />
+    </>
+  )
+}
