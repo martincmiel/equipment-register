@@ -13,10 +13,7 @@ public sealed class StartupDataCheck(
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await categoryRepository.ListCategoriesAsync(cancellationToken);
-        await equipmentRepository.ListEquipmentPageAsync(
-            new EquipmentListQuery { IncludeCancelled = true },
-            pageSize: 1,
-            cancellationToken);
+        await equipmentRepository.ListEquipmentPageAsync(new EquipmentListQuery(), pageSize: 1, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
