@@ -23,13 +23,13 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
     [ProducesResponseType<PagedResult<EquipmentListItemResponse>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<PagedResult<EquipmentListItemResponse>>> ListEquipment(
-        [FromQuery] string? search,
-        [FromQuery] Guid? categoryId,
-        [FromQuery] EquipmentStatus? status,
-        [FromQuery] bool includeCancelled = false,
-        [FromQuery] EquipmentSortColumn sortBy = EquipmentSortColumn.InventoryNumber,
-        [FromQuery] SortDirection sortDirection = SortDirection.Asc,
-        [FromQuery, Range(1, int.MaxValue)] int page = 1,
+        string? search,
+        Guid? categoryId,
+        EquipmentStatus? status,
+        bool includeCancelled = false,
+        EquipmentSortColumn sortBy = EquipmentSortColumn.InventoryNumber,
+        SortDirection sortDirection = SortDirection.Asc,
+        [Range(1, int.MaxValue)] int page = 1,
         CancellationToken cancellationToken = default)
     {
         var query = new EquipmentListQuery
