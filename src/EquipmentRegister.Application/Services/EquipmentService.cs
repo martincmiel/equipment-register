@@ -67,21 +67,22 @@ public sealed class EquipmentService(
     {
         var stored = await equipmentRepository.GetEquipmentByIdAsync(id, cancellationToken);
 
-        // State before fields: when the record is cancelled or has changed since it was read, fixing
-        // the fields wouldn't help, so the user should hear that first.
+        // Version first: if the record changed since it was read, the user has to reload before
+        // anything else applies. Then the cancelled rule, and the fields last: fixing them wouldn't
+        // help with either.
         if (stored is null)
         {
             return (UpdateEquipmentOutcome.NotFound, null, null);
         }
 
-        if (stored.IsDeleted)
-        {
-            return (UpdateEquipmentOutcome.Cancelled, null, null);
-        }
-
         if (stored.Version != request.Version)
         {
             return (UpdateEquipmentOutcome.VersionConflict, null, null);
+        }
+
+        if (stored.IsDeleted)
+        {
+            return (UpdateEquipmentOutcome.Cancelled, null, null);
         }
 
         var trimmedRequest = TrimTextFieldsAndTurnBlankIntoNull(request);

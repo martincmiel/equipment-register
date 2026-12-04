@@ -75,6 +75,17 @@ public sealed class UpdateEquipmentTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
+    public async Task Stale_version_comes_before_the_cancelled_rule()
+    {
+        var stored = await GetEquipment("a1b2c3d4-0000-4000-8000-000000000035");
+
+        var response = await PutEquipment(stored.Id, UpdateRequestWithStoredValues(stored) with { Version = 0 });
+
+        var problem = await AssertConflict(response);
+        Assert.Equal("Záznam se mezitím změnil", problem.Title);
+    }
+
+    [Fact]
     public async Task Unknown_id_is_a_not_found_problem_naming_the_id()
     {
         var stored = await GetEquipment("a1b2c3d4-0000-4000-8000-000000000040");
