@@ -45,6 +45,13 @@ public sealed class JsonEquipmentRepository(string dataDirectory) : IEquipmentRe
         };
     }
 
+    public async Task<Equipment?> GetEquipmentByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var allEquipment = await ReadAllEquipmentAsync(cancellationToken);
+
+        return allEquipment.FirstOrDefault(equipment => equipment.Id == id);
+    }
+
     private async Task<List<Equipment>> ReadAllEquipmentAsync(CancellationToken cancellationToken)
     {
         await _fileLock.WaitAsync(cancellationToken);

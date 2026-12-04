@@ -45,4 +45,26 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
 
         return Ok(await equipmentService.ListEquipmentPageAsync(query, cancellationToken));
     }
+
+    /// <summary>Gets one piece of equipment, cancelled or not.</summary>
+    /// <param name="id">Equipment id.</param>
+    [HttpGet("{id:guid}", Name = "GetEquipmentById")]
+    [ProducesResponseType<EquipmentResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<EquipmentResponse>> GetEquipmentById(Guid id, CancellationToken cancellationToken)
+    {
+        var equipment = await equipmentService.GetEquipmentByIdAsync(id, cancellationToken);
+
+        if (equipment is null)
+        {
+            return CreateEquipmentNotFoundProblem(id);
+        }
+
+        return Ok(equipment);
+    }
+
+    private ObjectResult CreateEquipmentNotFoundProblem(Guid id) => Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "Záznam nenalezen",
+        detail: $"Záznam s id {id} neexistuje.");
 }

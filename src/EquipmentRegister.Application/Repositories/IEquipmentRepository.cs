@@ -14,4 +14,7 @@ public interface IEquipmentRepository
         EquipmentListQuery query,
         int pageSize,
         CancellationToken cancellationToken);
+
+    /// <summary>The equipment with this id, cancelled or not; <c>null</c> if there is none.</summary>
+    Task<Equipment?> GetEquipmentByIdAsync(Guid id, CancellationToken cancellationToken);
 }

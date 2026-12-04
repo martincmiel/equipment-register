@@ -28,6 +28,13 @@ public sealed class EquipmentService(IEquipmentRepository equipmentRepository, I
         };
     }
 
+    public async Task<EquipmentResponse?> GetEquipmentByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var equipment = await equipmentRepository.GetEquipmentByIdAsync(id, cancellationToken);
+
+        return equipment is null ? null : EquipmentMapping.MapEquipmentToResponse(equipment);
+    }
+
     public async Task<IReadOnlyList<CategoryResponse>> ListCategoriesAsync(CancellationToken cancellationToken)
     {
         var categories = await categoryRepository.ListCategoriesAsync(cancellationToken);
