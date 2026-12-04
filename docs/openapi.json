@@ -489,6 +489,8 @@
           "categoryName",
           "status",
           "assignedTo",
+          "warrantyUntil",
+          "warrantyEndsWithin30Days",
           "isDeleted",
           "version"
         ],
@@ -519,6 +521,16 @@
               "null",
               "string"
             ]
+          },
+          "warrantyUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "warrantyEndsWithin30Days": {
+            "type": "boolean"
           },
           "isDeleted": {
             "type": "boolean"

@@ -5,7 +5,10 @@ namespace EquipmentRegister.Application.Services;
 
 public static class EquipmentMapping
 {
-    public static EquipmentListItemResponse MapEquipmentToListItemResponse(Equipment equipment, string categoryName) => new()
+    public static EquipmentListItemResponse MapEquipmentToListItemResponse(
+        Equipment equipment,
+        string categoryName,
+        bool warrantyEndsWithin30Days) => new()
     {
         Id = equipment.Id,
         InventoryNumber = equipment.InventoryNumber,
@@ -14,6 +17,8 @@ public static class EquipmentMapping
         CategoryName = categoryName,
         Status = equipment.Status,
         AssignedTo = equipment.AssignedTo,
+        WarrantyUntil = equipment.WarrantyUntil,
+        WarrantyEndsWithin30Days = warrantyEndsWithin30Days,
         IsDeleted = equipment.IsDeleted,
         Version = equipment.Version,
     };

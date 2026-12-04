@@ -15,6 +15,9 @@ export interface EquipmentListItemResponse {
   status: EquipmentStatus;
   /** @nullable */
   assignedTo: string | null;
+  /** @nullable */
+  warrantyUntil: string | null;
+  warrantyEndsWithin30Days: boolean;
   isDeleted: boolean;
   version: number;
 }

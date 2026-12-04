@@ -24,13 +24,15 @@ public sealed class EquipmentService(
         var page = await equipmentRepository.ListEquipmentPageAsync(query, PageSize, cancellationToken);
         var categories = await categoryRepository.ListCategoriesAsync(cancellationToken);
         var categoryNamesById = categories.ToDictionary(category => category.Id, category => category.Name);
+        var today = DateOnly.FromDateTime(DateTime.Now);
 
         return new PagedResult<EquipmentListItemResponse>
         {
             Items = page.Items
                 .Select(equipment => EquipmentMapping.MapEquipmentToListItemResponse(
                     equipment,
-                    categoryNamesById[equipment.CategoryId]))
+                    categoryNamesById[equipment.CategoryId],
+                    IsWarrantyEndingWithin30Days(equipment, today)))
                 .ToList(),
             Page = page.Page,
             PageSize = page.PageSize,
@@ -246,6 +248,12 @@ public sealed class EquipmentService(
 
         return categories.Select(CategoryMapping.MapCategoryToResponse).ToList();
     }
+
+    private static bool IsWarrantyEndingWithin30Days(Equipment equipment, DateOnly today) =>
+        !equipment.IsDeleted
+        && equipment.WarrantyUntil is { } warrantyUntil
+        && warrantyUntil >= today
+        && warrantyUntil <= today.AddDays(30);
 
     private void LogSavedChange(Equipment equipment, string change) => logger.LogInformation(
         "Equipment {InventoryNumber} ({EquipmentId}) {Change}, now version {Version}",
