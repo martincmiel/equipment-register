@@ -1,9 +1,22 @@
+using EquipmentRegister.Application.Repositories;
+using EquipmentRegister.Application.Services;
+using EquipmentRegister.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Relative to the content root, which is the API project folder under dotnet run, so the default
+// "../../data" is the repo's data folder.
+var dataDirectory = Path.GetFullPath(
+    builder.Configuration["Storage:DataDirectory"]
+        ?? throw new InvalidOperationException("Storage:DataDirectory is not set."),
+    builder.Environment.ContentRootPath);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.AddSingleton<ICategoryRepository>(new JsonCategoryRepository(dataDirectory));
+builder.Services.AddScoped<EquipmentService>();
 
 var app = builder.Build();
 

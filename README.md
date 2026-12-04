@@ -5,9 +5,10 @@ employees: an ASP.NET Core API that stores data in JSON files, and a React + Typ
 
 ## Data model
 
-The data lives in two JSON files in the data folder. `data/` in this repo holds the base data set
-from the assignment. In the files, property names are camelCase, statuses are stored as text and
-dates as `YYYY-MM-DD`.
+The data lives in two JSON files in the folder set by `Storage:DataDirectory` in `appsettings.json`.
+A relative path counts from the API project folder, so the default `../../data` is `data/` in this
+repo, which holds the base data set from the assignment. In the files, property names are camelCase,
+statuses are stored as text and dates as `YYYY-MM-DD`.
 
 ### Equipment (`equipment.json`)
 
