@@ -1,4 +1,4 @@
-import { Button, DialogActions, DialogContent, DialogContentText } from '@mui/material'
+import { Alert, Button, DialogActions, DialogContent, DialogContentText, Stack } from '@mui/material'
 import type { ReactNode } from 'react'
 
 import { Dialog } from './Dialog'
@@ -12,6 +12,7 @@ type ConfirmActionDialogProps = {
   confirmLabel?: string
   isSubmitting?: boolean
   danger?: boolean
+  errorMessage?: string | null
 }
 
 export function ConfirmActionDialog({
@@ -23,6 +24,7 @@ export function ConfirmActionDialog({
   confirmLabel = 'Potvrdit',
   isSubmitting = false,
   danger = true,
+  errorMessage = null,
 }: ConfirmActionDialogProps) {
   return (
     <Dialog
@@ -39,24 +41,29 @@ export function ConfirmActionDialog({
       fullWidth
     >
       <DialogContent>
-        <DialogContentText>{message}</DialogContentText>
+        <Stack spacing={2}>
+          {errorMessage !== null && <Alert severity="error">{errorMessage}</Alert>}
+          <DialogContentText>{message}</DialogContentText>
+        </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={isSubmitting}>
-          Zpět
+          {errorMessage !== null ? 'Zavřít' : 'Zpět'}
         </Button>
-        <Button
-          variant="contained"
-          color={danger ? 'error' : 'primary'}
-          loading={isSubmitting}
-          onClick={() => {
-            // Caught only so a failed action isn't also an unhandled rejection. Showing the error
-            // is the caller's job, from its own mutation.
-            void Promise.resolve(onConfirm()).catch(() => {})
-          }}
-        >
-          {confirmLabel}
-        </Button>
+        {errorMessage === null && (
+          <Button
+            variant="contained"
+            color={danger ? 'error' : 'primary'}
+            loading={isSubmitting}
+            onClick={() => {
+              // Caught only so a failed action isn't also an unhandled rejection. Showing the error
+              // is the caller's job, from its own mutation.
+              void Promise.resolve(onConfirm()).catch(() => {})
+            }}
+          >
+            {confirmLabel}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   )

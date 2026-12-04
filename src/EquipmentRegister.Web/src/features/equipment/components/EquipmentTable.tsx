@@ -1,4 +1,4 @@
-import { Edit, Visibility } from '@mui/icons-material'
+import { Block, Edit, Restore, Visibility } from '@mui/icons-material'
 import {
   IconButton,
   Table,
@@ -20,6 +20,7 @@ type EquipmentTableProps = {
   sortDirection: SortDirection
   onSortColumnClick: (column: EquipmentSortColumn) => void
   onOpenEquipmentClick: (equipmentId: string) => void
+  onCancelOrRestoreEquipmentClick: (equipment: EquipmentListItemResponse) => void
 }
 
 export function EquipmentTable({
@@ -28,6 +29,7 @@ export function EquipmentTable({
   sortDirection,
   onSortColumnClick,
   onOpenEquipmentClick,
+  onCancelOrRestoreEquipmentClick,
 }: EquipmentTableProps) {
   function renderSortableHeaderCell(column: EquipmentSortColumn, label: string) {
     const isActive = sortBy === column
@@ -66,13 +68,20 @@ export function EquipmentTable({
             <TableCell>{item.categoryName}</TableCell>
             <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
             <TableCell>{item.assignedTo ?? '—'}</TableCell>
-            <TableCell align="right">
+            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
               <IconButton
                 size="small"
                 aria-label={`${item.isDeleted ? 'Zobrazit' : 'Upravit'} ${item.inventoryNumber}`}
                 onClick={() => onOpenEquipmentClick(item.id)}
               >
                 {item.isDeleted ? <Visibility fontSize="small" /> : <Edit fontSize="small" />}
+              </IconButton>
+              <IconButton
+                size="small"
+                aria-label={`${item.isDeleted ? 'Obnovit' : 'Zrušit'} ${item.inventoryNumber}`}
+                onClick={() => onCancelOrRestoreEquipmentClick(item)}
+              >
+                {item.isDeleted ? <Restore fontSize="small" /> : <Block fontSize="small" />}
               </IconButton>
             </TableCell>
           </TableRow>

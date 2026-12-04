@@ -14,7 +14,13 @@ import { useState } from 'react'
 
 import { useListCategories } from '@/api/categories/categories'
 import { useListEquipment } from '@/api/equipment/equipment'
-import { EquipmentSortColumn, SortDirection, type ListEquipmentParams } from '@/api/model'
+import {
+  EquipmentSortColumn,
+  SortDirection,
+  type EquipmentListItemResponse,
+  type ListEquipmentParams,
+} from '@/api/model'
+import { CancelOrRestoreEquipmentDialog } from '@/features/equipment/components/CancelOrRestoreEquipmentDialog'
 import { EquipmentFilters } from '@/features/equipment/components/EquipmentFilters'
 import { EquipmentFormDialog } from '@/features/equipment/components/EquipmentFormDialog'
 import { EquipmentTable } from '@/features/equipment/components/EquipmentTable'
@@ -50,6 +56,10 @@ export function EquipmentList() {
   // A new key per open remounts the form. Without it, reopening the same record still shows the
   // changes discarded on close.
   const [formDialogKey, setFormDialogKey] = useState(0)
+  const cancelOrRestoreDialog = useDialogWith<EquipmentListItemResponse>()
+  // A new key per open remounts the dialog. Without it, the next one still shows the error from the
+  // last cancel or restore.
+  const [cancelOrRestoreDialogKey, setCancelOrRestoreDialogKey] = useState(0)
 
   // When records disappear (someone cancels them), the current page can end up past the last one,
   // which the API returns empty. Moving back during render keeps the pagination from drawing a page
@@ -77,6 +87,11 @@ export function EquipmentList() {
   function openFormDialog(equipmentId: string) {
     setFormDialogKey((key) => key + 1)
     formDialog.open(equipmentId)
+  }
+
+  function openCancelOrRestoreDialog(equipment: EquipmentListItemResponse) {
+    setCancelOrRestoreDialogKey((key) => key + 1)
+    cancelOrRestoreDialog.open(equipment)
   }
 
   const isFilteredOrSearched =
@@ -122,6 +137,7 @@ export function EquipmentList() {
             sortDirection={sortDirection}
             onSortColumnClick={sortByColumnOrToggleDirection}
             onOpenEquipmentClick={openFormDialog}
+            onCancelOrRestoreEquipmentClick={openCancelOrRestoreDialog}
           />
           <TablePagination
             component="div"
@@ -140,6 +156,15 @@ export function EquipmentList() {
           open={formDialog.isOpen}
           equipmentId={formDialog.subject}
           onClose={formDialog.close}
+        />
+      )}
+
+      {cancelOrRestoreDialog.subject !== null && (
+        <CancelOrRestoreEquipmentDialog
+          key={cancelOrRestoreDialogKey}
+          open={cancelOrRestoreDialog.isOpen}
+          equipment={cancelOrRestoreDialog.subject}
+          onClose={cancelOrRestoreDialog.close}
         />
       )}
     </Stack>
