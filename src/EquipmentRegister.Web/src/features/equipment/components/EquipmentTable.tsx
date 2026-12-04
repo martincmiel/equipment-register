@@ -1,5 +1,6 @@
 import { Block, Edit, Restore, Visibility, WarningAmber } from '@mui/icons-material'
 import {
+  Box,
   Chip,
   IconButton,
   Table,
@@ -53,7 +54,21 @@ export function EquipmentTable({
   }
 
   return (
-    <Table size="small">
+    <Table
+      size="small"
+      // With the default automatic layout each page sized the columns to its own rows, so they
+      // jumped when paging. INV-0031's 100-character name has no space; without overflowWrap it
+      // runs over the columns to its right.
+      sx={{ tableLayout: 'fixed', '& td': { overflowWrap: 'anywhere' } }}
+    >
+      <colgroup>
+        <col style={{ width: 160 }} />
+        <col />
+        <col style={{ width: 150 }} />
+        <col style={{ width: 100 }} />
+        <col style={{ width: 180 }} />
+        <col style={{ width: 100 }} />
+      </colgroup>
       <TableHead>
         <TableRow>
           {renderSortableHeaderCell(EquipmentSortColumn.InventoryNumber, 'Inventární číslo')}
@@ -77,20 +92,21 @@ export function EquipmentTable({
               sx={{ cursor: 'pointer', ...(item.isDeleted ? cancelledRowStyle : {}) }}
             >
               <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.inventoryNumber}</TableCell>
-              {/* INV-0031's 100-character name has no space; without this the table runs off the page. */}
-              <TableCell sx={{ overflowWrap: 'anywhere' }}>
-                {item.name}
-                {item.warrantyEndsWithin30Days && item.warrantyUntil !== null && (
-                  // The text keeps the default colour: MUI's warning orange as text on white is below
-                  // 4.5:1, so only the border and the icon are orange.
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    icon={<WarningAmber />}
-                    label={`Záruka do ${formatIsoDateInCzech(item.warrantyUntil)}`}
-                    sx={{ ml: 1, borderColor: 'warning.main', '& .MuiChip-icon': { color: 'warning.main' } }}
-                  />
-                )}
+              <TableCell>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.5 }}>
+                  {item.name}
+                  {item.warrantyEndsWithin30Days && item.warrantyUntil !== null && (
+                    // The text keeps the default colour: MUI's warning orange as text on white is below
+                    // 4.5:1, so only the border and the icon are orange.
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      icon={<WarningAmber />}
+                      label={`Záruka do ${formatIsoDateInCzech(item.warrantyUntil)}`}
+                      sx={{ borderColor: 'warning.main', '& .MuiChip-icon': { color: 'warning.main' } }}
+                    />
+                  )}
+                </Box>
               </TableCell>
               <TableCell>{item.categoryName}</TableCell>
               <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
