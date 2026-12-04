@@ -10,6 +10,7 @@
         "tags": [
           "Categories"
         ],
+        "summary": "Lists all categories in Czech alphabetical order.",
         "operationId": "ListCategories",
         "responses": {
           "200": {
@@ -33,11 +34,13 @@
         "tags": [
           "Equipment"
         ],
+        "summary": "Lists equipment one page of 10 at a time, with search, filters and sorting.",
         "operationId": "ListEquipment",
         "parameters": [
           {
             "name": "search",
             "in": "query",
+            "description": "Part of the inventory number or the name; case and diacritics are ignored.",
             "schema": {
               "type": "string"
             }
@@ -45,6 +48,7 @@
           {
             "name": "categoryId",
             "in": "query",
+            "description": "Only equipment in this category.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -53,6 +57,7 @@
           {
             "name": "status",
             "in": "query",
+            "description": "Only equipment in this status.",
             "schema": {
               "$ref": "#/components/schemas/EquipmentStatus"
             }
@@ -60,6 +65,7 @@
           {
             "name": "includeCancelled",
             "in": "query",
+            "description": "Also list cancelled equipment.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -68,6 +74,7 @@
           {
             "name": "sortBy",
             "in": "query",
+            "description": "Column to sort by.",
             "schema": {
               "default": "InventoryNumber",
               "$ref": "#/components/schemas/EquipmentSortColumn"
@@ -76,6 +83,7 @@
           {
             "name": "sortDirection",
             "in": "query",
+            "description": "Sort direction.",
             "schema": {
               "default": "Asc",
               "$ref": "#/components/schemas/SortDirection"
@@ -84,6 +92,7 @@
           {
             "name": "page",
             "in": "query",
+            "description": "Page number, starting at 1. A page past the last one comes back empty.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 1,
@@ -120,8 +129,10 @@
         "tags": [
           "Equipment"
         ],
+        "summary": "Creates equipment. The server sets the id, version 1 and the update time.",
         "operationId": "CreateEquipment",
         "requestBody": {
+          "description": "The new equipment.",
           "content": {
             "application/json": {
               "schema": {
@@ -165,11 +176,13 @@
         "tags": [
           "Equipment"
         ],
+        "summary": "Gets one piece of equipment, cancelled or not.",
         "operationId": "GetEquipmentById",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "Equipment id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -204,11 +217,13 @@
         "tags": [
           "Equipment"
         ],
+        "summary": "Updates equipment. The request carries the version the client last read; if the record has\r\nchanged since, nothing is saved and the response is 409.",
         "operationId": "UpdateEquipment",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "Equipment id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -217,6 +232,7 @@
           }
         ],
         "requestBody": {
+          "description": "The changed equipment and the version it was read at.",
           "content": {
             "application/json": {
               "schema": {
@@ -280,11 +296,13 @@
         "tags": [
           "Equipment"
         ],
+        "summary": "Cancels equipment: it leaves the default list, but GET still returns it and it can be restored.\r\nAssigned equipment can't be cancelled.",
         "operationId": "CancelEquipment",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "Equipment id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -293,6 +311,7 @@
           }
         ],
         "requestBody": {
+          "description": "The version the client last read.",
           "content": {
             "application/json": {
               "schema": {
@@ -356,11 +375,13 @@
         "tags": [
           "Equipment"
         ],
+        "summary": "Restores cancelled equipment: it's back in the default list and can be edited again.",
         "operationId": "RestoreEquipment",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "Equipment id.",
             "required": true,
             "schema": {
               "type": "string",
@@ -369,6 +390,7 @@
           }
         ],
         "requestBody": {
+          "description": "The version the client last read.",
           "content": {
             "application/json": {
               "schema": {
