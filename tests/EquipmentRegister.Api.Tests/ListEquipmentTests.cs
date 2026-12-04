@@ -99,12 +99,15 @@ public sealed class ListEquipmentTests(ApiFactory factory) : IClassFixture<ApiFa
             statuses.Distinct());
     }
 
-    [Fact]
-    public async Task Descending_sort_starts_with_the_highest_inventory_number()
+    [Theory]
+    [InlineData("inventoryNumber", "INV-0040")]
+    [InlineData("name", "INV-0023")]
+    [InlineData("status", "INV-0011")]
+    public async Task Descending_sort_starts_with_the_last_value_of_the_column(string sortBy, string expectedFirst)
     {
-        var page = await GetPage("sortDirection=desc");
+        var page = await GetPage($"sortBy={sortBy}&sortDirection=desc");
 
-        Assert.Equal("INV-0040", page.Items[0].InventoryNumber);
+        Assert.Equal(expectedFirst, page.Items[0].InventoryNumber);
     }
 
     [Fact]

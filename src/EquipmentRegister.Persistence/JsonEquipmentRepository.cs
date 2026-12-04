@@ -64,30 +64,27 @@ public sealed class JsonEquipmentRepository(string dataDirectory) : IEquipmentRe
         EquipmentSortColumn sortBy,
         SortDirection direction)
     {
+        var ascending = direction == SortDirection.Asc;
+
+        // Not a switch on (sortBy, direction): with CS8524 off, that still builds when a combination
+        // is missing, and throws at runtime instead.
         var sorted = sortBy switch
         {
-            EquipmentSortColumn.InventoryNumber =>
-                SortByKeyInDirection(equipment, item => item.InventoryNumber, StringComparer.Ordinal, direction),
-            EquipmentSortColumn.Name =>
-                SortByKeyInDirection(equipment, item => item.Name, CzechStringComparer.IgnoreCase, direction),
-            EquipmentSortColumn.Status =>
-                SortByKeyInDirection(equipment, item => item.Status, Comparer<EquipmentStatus>.Default, direction),
+            EquipmentSortColumn.InventoryNumber => ascending
+                ? equipment.OrderBy(item => item.InventoryNumber, StringComparer.Ordinal)
+                : equipment.OrderByDescending(item => item.InventoryNumber, StringComparer.Ordinal),
+            EquipmentSortColumn.Name => ascending
+                ? equipment.OrderBy(item => item.Name, CzechStringComparer.IgnoreCase)
+                : equipment.OrderByDescending(item => item.Name, CzechStringComparer.IgnoreCase),
+            EquipmentSortColumn.Status => ascending
+                ? equipment.OrderBy(item => item.Status)
+                : equipment.OrderByDescending(item => item.Status),
         };
 
         // Equal values need a defined order, or paging could show a record twice and skip another.
         // LINQ happens to keep file order, but a database keeps no order at all.
         return sorted.ThenBy(item => item.InventoryNumber, StringComparer.Ordinal);
     }
-
-    private static IOrderedEnumerable<Equipment> SortByKeyInDirection<TKey>(
-        IEnumerable<Equipment> equipment,
-        Func<Equipment, TKey> keySelector,
-        IComparer<TKey> comparer,
-        SortDirection direction) => direction switch
-        {
-            SortDirection.Asc => equipment.OrderBy(keySelector, comparer),
-            SortDirection.Desc => equipment.OrderByDescending(keySelector, comparer),
-        };
 
     // Not a Czech-culture comparison: that treats "Č" and "Ch" as letters of their own, so "ctecka"
     // would not find "Čtečka" and "c" would not find "Chytré".
