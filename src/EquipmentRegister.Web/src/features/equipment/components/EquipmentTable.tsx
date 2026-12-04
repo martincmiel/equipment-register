@@ -18,9 +18,13 @@ import { equipmentStatusLabels } from '@/features/equipment/utils/equipmentStatu
 import { formatIsoDateInCzech } from '@/lib/formatIsoDateInCzech'
 
 const cancelledRowStyle = { '& td': { textDecoration: 'line-through', color: 'text.secondary' } }
+// What MUI's small table gives the header and a one-line row (the icon buttons set the row's height).
+const headerRowHeight = 38
+const oneLineRowHeight = 43
 
 type EquipmentTableProps = {
   items: EquipmentListItemResponse[]
+  pageSize: number
   sortBy: EquipmentSortColumn
   sortDirection: SortDirection
   equipmentIdWithOpenDialog: string | null
@@ -31,6 +35,7 @@ type EquipmentTableProps = {
 
 export function EquipmentTable({
   items,
+  pageSize,
   sortBy,
   sortDirection,
   equipmentIdWithOpenDialog,
@@ -55,7 +60,9 @@ export function EquipmentTable({
   }
 
   return (
-    <TableContainer>
+    // Without the minimum height, a last page with one row shrank the table from 468 to 81 px and
+    // the pager jumped up from under the mouse.
+    <TableContainer sx={{ minHeight: headerRowHeight + pageSize * oneLineRowHeight }}>
       <Table
         size="small"
         // With the default automatic layout each page sized the columns to its own rows, so they

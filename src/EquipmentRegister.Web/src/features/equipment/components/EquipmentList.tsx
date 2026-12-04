@@ -137,6 +137,7 @@ export function EquipmentList() {
           <Box sx={{ height: 4 }}>{equipment.isFetching && <LinearProgress />}</Box>
           <EquipmentTable
             items={equipment.data.items}
+            pageSize={equipment.data.pageSize}
             sortBy={sortBy}
             sortDirection={sortDirection}
             equipmentIdWithOpenDialog={equipmentIdWithOpenDialog}
