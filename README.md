@@ -47,7 +47,7 @@ server decides. The validator and the service live in `Application`, the reposit
 `Persistence`.
 
 The Test column names the test method in `tests/EquipmentRegister.Api.Tests`. Each test goes
-through HTTP against a copy of the data folder. A dash marks a rule whose endpoint isn't built yet.
+through HTTP against a copy of the data folder.
 
 | Rule | Enforced in | Client | API response | Test |
 |---|---|---|---|---|
@@ -64,10 +64,10 @@ through HTTP against a copy of the data folder. A dash marks a rule whose endpoi
 | Warranty end not before the purchase date | validator | yes | 400 at `WarrantyUntil` | `Warranty_cannot_end_before_the_purchase_date` |
 | Price required, at least 0, at most 2 decimals | validator | yes | 400 at `PurchasePrice` | `Price_is_required_not_negative_and_has_at_most_two_decimals` |
 | Note max 1000 characters | validator | yes | 400 at `Note` | `Note_is_at_most_1000_characters` |
-| A save with an outdated `Version` fails | service, then repository under the write lock | – | 409 | `Stale_version_is_a_conflict_even_when_fields_are_invalid` |
-| `Assigned` equipment can't be cancelled | service | – | 409 | – |
+| A save with an outdated `Version` fails | service, then repository under the write lock | – | 409 | `Stale_version_is_a_conflict_even_when_fields_are_invalid`, `Cancel_with_a_stale_version_is_a_conflict`, `Restore_with_a_stale_version_is_a_conflict` |
+| `Assigned` equipment can't be cancelled | service | – | 409 | `Assigned_equipment_cannot_be_cancelled` |
 | A cancelled record is read-only until restored ¹ | service | – | 409 | `Cancelled_equipment_cannot_be_edited` |
-| Only an active record can be cancelled, only a cancelled one restored | service | – | 409 | – |
+| Only an active record can be cancelled, only a cancelled one restored | service | – | 409 | `Cancelled_equipment_cannot_be_cancelled_again`, `Active_equipment_cannot_be_restored` |
 | Unknown id | service | – | 404 | `Unknown_id_is_a_not_found_problem_naming_the_id` |
 
 Text values are trimmed, and a blank value counts as empty

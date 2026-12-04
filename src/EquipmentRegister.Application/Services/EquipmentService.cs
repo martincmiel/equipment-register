@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using EquipmentRegister.Application.Dtos;
+using EquipmentRegister.Application.Entities;
 using EquipmentRegister.Application.Repositories;
 using FluentValidation;
 
@@ -107,6 +109,92 @@ public sealed class EquipmentService(
         };
     }
 
+    public async Task<(CancelEquipmentOutcome Outcome, EquipmentResponse? Equipment)> CancelEquipmentAsync(
+        Guid id,
+        CancelOrRestoreEquipmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var stored = await equipmentRepository.GetEquipmentByIdAsync(id, cancellationToken);
+
+        if (stored is null)
+        {
+            return (CancelEquipmentOutcome.NotFound, null);
+        }
+
+        // Version first, as in UpdateEquipmentAsync. INV-0034 in the hand-off data is Assigned and at
+        // version 7: a cancel with version 1 has to say the record changed, not that it's assigned.
+        if (stored.Version != request.Version)
+        {
+            return (CancelEquipmentOutcome.VersionConflict, null);
+        }
+
+        if (stored.IsDeleted)
+        {
+            return (CancelEquipmentOutcome.AlreadyCancelled, null);
+        }
+
+        if (stored.Status == EquipmentStatus.Assigned)
+        {
+            return (CancelEquipmentOutcome.Assigned, null);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        stored.IsDeleted = true;
+        stored.DeletedAt = now;
+        stored.Version += 1;
+        stored.UpdatedAt = now;
+
+        var outcome = await equipmentRepository.ReplaceEquipmentAsync(stored, request.Version, cancellationToken);
+
+        return outcome switch
+        {
+            ReplaceEquipmentOutcome.Replaced =>
+                (CancelEquipmentOutcome.Cancelled, EquipmentMapping.MapEquipmentToResponse(stored)),
+            ReplaceEquipmentOutcome.NotFound => (CancelEquipmentOutcome.NotFound, null),
+            ReplaceEquipmentOutcome.VersionConflict => (CancelEquipmentOutcome.VersionConflict, null),
+            ReplaceEquipmentOutcome.DuplicateInventoryNumber => throw CreateDuplicateInventoryNumberInFileException(stored),
+        };
+    }
+
+    public async Task<(RestoreEquipmentOutcome Outcome, EquipmentResponse? Equipment)> RestoreEquipmentAsync(
+        Guid id,
+        CancelOrRestoreEquipmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var stored = await equipmentRepository.GetEquipmentByIdAsync(id, cancellationToken);
+
+        if (stored is null)
+        {
+            return (RestoreEquipmentOutcome.NotFound, null);
+        }
+
+        if (stored.Version != request.Version)
+        {
+            return (RestoreEquipmentOutcome.VersionConflict, null);
+        }
+
+        if (!stored.IsDeleted)
+        {
+            return (RestoreEquipmentOutcome.NotCancelled, null);
+        }
+
+        stored.IsDeleted = false;
+        stored.DeletedAt = null;
+        stored.Version += 1;
+        stored.UpdatedAt = DateTimeOffset.UtcNow;
+
+        var outcome = await equipmentRepository.ReplaceEquipmentAsync(stored, request.Version, cancellationToken);
+
+        return outcome switch
+        {
+            ReplaceEquipmentOutcome.Replaced =>
+                (RestoreEquipmentOutcome.Restored, EquipmentMapping.MapEquipmentToResponse(stored)),
+            ReplaceEquipmentOutcome.NotFound => (RestoreEquipmentOutcome.NotFound, null),
+            ReplaceEquipmentOutcome.VersionConflict => (RestoreEquipmentOutcome.VersionConflict, null),
+            ReplaceEquipmentOutcome.DuplicateInventoryNumber => throw CreateDuplicateInventoryNumberInFileException(stored),
+        };
+    }
+
     public async Task<IReadOnlyList<CategoryResponse>> ListCategoriesAsync(CancellationToken cancellationToken)
     {
         var categories = await categoryRepository.ListCategoriesAsync(cancellationToken);
@@ -128,4 +216,9 @@ public sealed class EquipmentService(
     {
         [nameof(EquipmentRequest.InventoryNumber)] = ["Inventární číslo už používá jiný záznam (počítají se i zrušené)."],
     };
+
+    // Cancel and restore keep the inventory number, and every save checks it is unique, so another
+    // record can only have it if someone edited the data file by hand.
+    private static UnreachableException CreateDuplicateInventoryNumberInFileException(Equipment equipment) => new(
+        $"Another record in the data file has inventory number {equipment.InventoryNumber}.");
 }

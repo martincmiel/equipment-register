@@ -112,6 +112,60 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
         };
     }
 
+    /// <summary>
+    /// Cancels equipment: it leaves the default list, but GET still returns it and it can be restored.
+    /// Assigned equipment can't be cancelled.
+    /// </summary>
+    /// <param name="id">Equipment id.</param>
+    /// <param name="request">The version the client last read.</param>
+    [HttpPost("{id:guid}/cancel", Name = "CancelEquipment")]
+    [Consumes("application/json")]
+    [ProducesResponseType<EquipmentResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<EquipmentResponse>> CancelEquipment(
+        Guid id,
+        CancelOrRestoreEquipmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (outcome, equipment) = await equipmentService.CancelEquipmentAsync(id, request, cancellationToken);
+
+        return outcome switch
+        {
+            CancelEquipmentOutcome.Cancelled => Ok(equipment),
+            CancelEquipmentOutcome.NotFound => CreateEquipmentNotFoundProblem(id),
+            CancelEquipmentOutcome.VersionConflict => CreateVersionConflictProblem(),
+            CancelEquipmentOutcome.AlreadyCancelled => CreateEquipmentAlreadyCancelledProblem(),
+            CancelEquipmentOutcome.Assigned => CreateAssignedEquipmentCannotBeCancelledProblem(),
+        };
+    }
+
+    /// <summary>Restores cancelled equipment: it's back in the default list and can be edited again.</summary>
+    /// <param name="id">Equipment id.</param>
+    /// <param name="request">The version the client last read.</param>
+    [HttpPost("{id:guid}/restore", Name = "RestoreEquipment")]
+    [Consumes("application/json")]
+    [ProducesResponseType<EquipmentResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<EquipmentResponse>> RestoreEquipment(
+        Guid id,
+        CancelOrRestoreEquipmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (outcome, equipment) = await equipmentService.RestoreEquipmentAsync(id, request, cancellationToken);
+
+        return outcome switch
+        {
+            RestoreEquipmentOutcome.Restored => Ok(equipment),
+            RestoreEquipmentOutcome.NotFound => CreateEquipmentNotFoundProblem(id),
+            RestoreEquipmentOutcome.VersionConflict => CreateVersionConflictProblem(),
+            RestoreEquipmentOutcome.NotCancelled => CreateEquipmentNotCancelledProblem(),
+        };
+    }
+
     private ActionResult CreateValidationProblem(IDictionary<string, string[]> errors)
     {
         foreach (var (field, messages) in errors)
@@ -139,4 +193,19 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
         statusCode: StatusCodes.Status409Conflict,
         title: "Záznam se mezitím změnil",
         detail: "Záznam mezitím změnil někdo jiný. Načtěte aktuální verzi a zkuste to znovu.");
+
+    private ObjectResult CreateEquipmentAlreadyCancelledProblem() => Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "Záznam je už zrušený",
+        detail: "Zrušit lze jen aktivní záznam.");
+
+    private ObjectResult CreateAssignedEquipmentCannotBeCancelledProblem() => Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "Přidělené vybavení nelze zrušit",
+        detail: "Vybavení je přidělené zaměstnanci. Nejdřív změňte jeho stav, například na Skladem.");
+
+    private ObjectResult CreateEquipmentNotCancelledProblem() => Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "Záznam není zrušený",
+        detail: "Obnovit lze jen zrušený záznam.");
 }
