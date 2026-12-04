@@ -24,4 +24,15 @@ public interface IEquipmentRepository
     /// both succeed.
     /// </summary>
     Task<AddEquipmentOutcome> AddEquipmentAsync(Equipment equipment, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Replaces the stored equipment that has the same id, if the stored version is still
+    /// <paramref name="expectedVersion"/> and no other record, cancelled ones included, has the inventory
+    /// number. The checks and the write happen as one step, so two parallel saves of one version can't
+    /// both succeed.
+    /// </summary>
+    Task<ReplaceEquipmentOutcome> ReplaceEquipmentAsync(
+        Equipment equipment,
+        int expectedVersion,
+        CancellationToken cancellationToken);
 }

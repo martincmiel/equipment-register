@@ -52,7 +52,8 @@ through HTTP against a copy of the data folder. A dash marks a rule whose endpoi
 | Rule | Enforced in | Client | API response | Test |
 |---|---|---|---|---|
 | Inventory number required, format `INV-0000` | validator | yes | 400 at `InventoryNumber` | `Inventory_number_is_required_in_the_form_INV_and_four_digits` |
-| Inventory number unique, including cancelled records | repository, under the write lock | – | 400 at `InventoryNumber` | `Inventory_number_must_be_unique_including_cancelled_records` |
+| Inventory number unique, including cancelled records | repository, under the write lock | – | 400 at `InventoryNumber` | `Inventory_number_must_be_unique_including_cancelled_records`, `Inventory_number_cannot_be_changed_to_one_another_record_has` |
+| Inventory number can be changed on edit ¹ | – | yes | 200 | `Inventory_number_can_be_changed_to_a_free_one` |
 | Name required, max 100 characters | validator | yes | 400 at `Name` | `Name_is_required_and_at_most_100_characters` |
 | Category required and existing | validator | yes | 400 at `CategoryId` | `Category_is_required_and_must_exist` |
 | Status required | validator | yes | 400 at `Status` | `Status_is_required_and_must_be_known` |
@@ -63,9 +64,9 @@ through HTTP against a copy of the data folder. A dash marks a rule whose endpoi
 | Warranty end not before the purchase date | validator | yes | 400 at `WarrantyUntil` | `Warranty_cannot_end_before_the_purchase_date` |
 | Price required, at least 0, at most 2 decimals | validator | yes | 400 at `PurchasePrice` | `Price_is_required_not_negative_and_has_at_most_two_decimals` |
 | Note max 1000 characters | validator | yes | 400 at `Note` | `Note_is_at_most_1000_characters` |
-| A save with an outdated `Version` fails | service, then repository under the write lock | – | 409 | – |
+| A save with an outdated `Version` fails | service, then repository under the write lock | – | 409 | `Stale_version_is_a_conflict_even_when_fields_are_invalid` |
 | `Assigned` equipment can't be cancelled | service | – | 409 | – |
-| A cancelled record is read-only until restored ¹ | service | – | 409 | – |
+| A cancelled record is read-only until restored ¹ | service | – | 409 | `Cancelled_equipment_cannot_be_edited` |
 | Only an active record can be cancelled, only a cancelled one restored | service | – | 409 | – |
 | Unknown id | service | – | 404 | `Unknown_id_is_a_not_found_problem_naming_the_id` |
 
@@ -75,5 +76,7 @@ Text values are trimmed, and a blank value counts as empty
 ¹ Not in the assignment:
 
 - Equipment can't be handed out before it was bought.
+- If the inventory number couldn't be changed, a typo could only be fixed by cancelling the record
+  and creating a new one, which uses up the mistyped number for good.
 - Without the read-only rule, a cancelled record could be edited to `Assigned`, a state the cancel
   rule forbids. Restore first, then edit.

@@ -83,6 +83,35 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
         };
     }
 
+    /// <summary>
+    /// Updates equipment. The request carries the version the client last read; if the record has
+    /// changed since, nothing is saved and the response is 409.
+    /// </summary>
+    /// <param name="id">Equipment id.</param>
+    /// <param name="request">The changed equipment and the version it was read at.</param>
+    [HttpPut("{id:guid}", Name = "UpdateEquipment")]
+    [Consumes("application/json")]
+    [ProducesResponseType<EquipmentResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<EquipmentResponse>> UpdateEquipment(
+        Guid id,
+        UpdateEquipmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (outcome, equipment, errors) = await equipmentService.UpdateEquipmentAsync(id, request, cancellationToken);
+
+        return outcome switch
+        {
+            UpdateEquipmentOutcome.Updated => Ok(equipment),
+            UpdateEquipmentOutcome.Invalid => CreateValidationProblem(errors!),
+            UpdateEquipmentOutcome.NotFound => CreateEquipmentNotFoundProblem(id),
+            UpdateEquipmentOutcome.Cancelled => CreateCancelledEquipmentIsReadOnlyProblem(),
+            UpdateEquipmentOutcome.VersionConflict => CreateVersionConflictProblem(),
+        };
+    }
+
     private ActionResult CreateValidationProblem(IDictionary<string, string[]> errors)
     {
         foreach (var (field, messages) in errors)
@@ -100,4 +129,14 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
         statusCode: StatusCodes.Status404NotFound,
         title: "Záznam nenalezen",
         detail: $"Záznam s id {id} neexistuje.");
+
+    private ObjectResult CreateCancelledEquipmentIsReadOnlyProblem() => Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "Záznam je zrušený",
+        detail: "Zrušený záznam nelze upravit. Nejdřív ho obnovte.");
+
+    private ObjectResult CreateVersionConflictProblem() => Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "Záznam se mezitím změnil",
+        detail: "Záznam mezitím změnil někdo jiný. Načtěte aktuální verzi a zkuste to znovu.");
 }

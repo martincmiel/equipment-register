@@ -38,6 +38,26 @@ public static class EquipmentMapping
         UpdatedAt = DateTimeOffset.UtcNow,
     };
 
+    // Only for a request that passed validation, like the one above.
+    public static Equipment MapValidRequestToUpdatedEquipment(Equipment stored, EquipmentRequest request) => new()
+    {
+        Id = stored.Id,
+        InventoryNumber = request.InventoryNumber!,
+        Name = request.Name!,
+        CategoryId = request.CategoryId!.Value,
+        Status = request.Status!.Value,
+        AssignedTo = request.AssignedTo,
+        AssignedDate = request.AssignedDate,
+        PurchaseDate = request.PurchaseDate!.Value,
+        PurchasePrice = request.PurchasePrice!.Value,
+        WarrantyUntil = request.WarrantyUntil,
+        Note = request.Note,
+        IsDeleted = stored.IsDeleted,
+        DeletedAt = stored.DeletedAt,
+        Version = stored.Version + 1,
+        UpdatedAt = DateTimeOffset.UtcNow,
+    };
+
     public static EquipmentResponse MapEquipmentToResponse(Equipment equipment) => new()
     {
         Id = equipment.Id,

@@ -78,6 +78,46 @@ public sealed class JsonEquipmentRepository(string dataDirectory) : IEquipmentRe
         }
     }
 
+    public async Task<ReplaceEquipmentOutcome> ReplaceEquipmentAsync(
+        Equipment equipment,
+        int expectedVersion,
+        CancellationToken cancellationToken)
+    {
+        // The service checked the version already, but on an earlier read: two parallel saves of one
+        // version would both pass that check. Only this one, under the lock, stops the second.
+        await _fileLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            var allEquipment = await JsonDataFile.ReadListAsync<Equipment>(_filePath, cancellationToken);
+            var index = allEquipment.FindIndex(stored => stored.Id == equipment.Id);
+
+            if (index < 0)
+            {
+                return ReplaceEquipmentOutcome.NotFound;
+            }
+
+            if (allEquipment[index].Version != expectedVersion)
+            {
+                return ReplaceEquipmentOutcome.VersionConflict;
+            }
+
+            if (allEquipment.Any(stored => stored.Id != equipment.Id && stored.InventoryNumber == equipment.InventoryNumber))
+            {
+                return ReplaceEquipmentOutcome.DuplicateInventoryNumber;
+            }
+
+            allEquipment[index] = equipment;
+            await JsonDataFile.WriteListAsync(_filePath, allEquipment, cancellationToken);
+
+            return ReplaceEquipmentOutcome.Replaced;
+        }
+        finally
+        {
+            _fileLock.Release();
+        }
+    }
+
     private async Task<List<Equipment>> ReadAllEquipmentAsync(CancellationToken cancellationToken)
     {
         await _fileLock.WaitAsync(cancellationToken);

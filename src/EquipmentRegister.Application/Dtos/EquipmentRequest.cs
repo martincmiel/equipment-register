@@ -6,7 +6,7 @@ namespace EquipmentRegister.Application.Dtos;
 // gets a Czech message at its field. With non-nullable types, a missing field would either fail the
 // whole body with one English error under "$" (the body as a whole, not a field), or silently turn
 // a missing price into 0.
-public sealed record EquipmentRequest
+public record EquipmentRequest
 {
     public string? InventoryNumber { get; init; }
     public string? Name { get; init; }

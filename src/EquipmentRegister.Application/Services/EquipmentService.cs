@@ -62,6 +62,50 @@ public sealed class EquipmentService(
         };
     }
 
+    public async Task<(UpdateEquipmentOutcome Outcome, EquipmentResponse? Equipment, IDictionary<string, string[]>? Errors)>
+        UpdateEquipmentAsync(Guid id, UpdateEquipmentRequest request, CancellationToken cancellationToken)
+    {
+        var stored = await equipmentRepository.GetEquipmentByIdAsync(id, cancellationToken);
+
+        // State before fields: when the record is cancelled or has changed since it was read, fixing
+        // the fields wouldn't help, so the user should hear that first.
+        if (stored is null)
+        {
+            return (UpdateEquipmentOutcome.NotFound, null, null);
+        }
+
+        if (stored.IsDeleted)
+        {
+            return (UpdateEquipmentOutcome.Cancelled, null, null);
+        }
+
+        if (stored.Version != request.Version)
+        {
+            return (UpdateEquipmentOutcome.VersionConflict, null, null);
+        }
+
+        var trimmedRequest = TrimTextFieldsAndTurnBlankIntoNull(request);
+        var validation = await equipmentRequestValidator.ValidateAsync(trimmedRequest, cancellationToken);
+
+        if (!validation.IsValid)
+        {
+            return (UpdateEquipmentOutcome.Invalid, null, validation.ToDictionary());
+        }
+
+        var updated = EquipmentMapping.MapValidRequestToUpdatedEquipment(stored, trimmedRequest);
+        var outcome = await equipmentRepository.ReplaceEquipmentAsync(updated, request.Version, cancellationToken);
+
+        return outcome switch
+        {
+            ReplaceEquipmentOutcome.Replaced =>
+                (UpdateEquipmentOutcome.Updated, EquipmentMapping.MapEquipmentToResponse(updated), null),
+            ReplaceEquipmentOutcome.NotFound => (UpdateEquipmentOutcome.NotFound, null, null),
+            ReplaceEquipmentOutcome.VersionConflict => (UpdateEquipmentOutcome.VersionConflict, null, null),
+            ReplaceEquipmentOutcome.DuplicateInventoryNumber =>
+                (UpdateEquipmentOutcome.Invalid, null, CreateDuplicateInventoryNumberErrors()),
+        };
+    }
+
     public async Task<IReadOnlyList<CategoryResponse>> ListCategoriesAsync(CancellationToken cancellationToken)
     {
         var categories = await categoryRepository.ListCategoriesAsync(cancellationToken);
