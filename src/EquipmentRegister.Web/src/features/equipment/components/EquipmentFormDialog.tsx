@@ -9,7 +9,7 @@ import {
   Typography,
 } from '@mui/material'
 import { isAxiosError } from 'axios'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { useListCategories } from '@/api/categories/categories'
@@ -70,6 +70,7 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
     handleSubmit,
     reset,
     setError,
+    setFocus,
     formState: { isDirty, isSubmitting },
   } = useForm({
     resolver: zodResolver(equipmentFormSchema),
@@ -85,6 +86,16 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
   const isSaveErrorShownAtFields = Object.keys(getValidationErrorsByField(saveError)).some(isEquipmentFormField)
   const isConflict = isAxiosError(saveError) && saveError.response?.status === 409
 
+  // After "Načíst znovu" the alert goes away with the button that had focus, so focus fell to the
+  // dialog itself. Not setFocus right after reset: reset forgets the fields' elements until they
+  // render again, so it did nothing.
+  const shouldFocusFirstFieldAfterRender = useRef(false)
+  useEffect(() => {
+    if (!shouldFocusFirstFieldAfterRender.current) return
+    shouldFocusFirstFieldAfterRender.current = false
+    setFocus('inventoryNumber')
+  }, [editedEquipment, setFocus])
+
   async function saveAndClose(values: ValidatedEquipmentFormValues) {
     const request = mapFormValuesToEquipmentRequest(values)
     try {
@@ -99,9 +110,13 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
       }
       onClose()
     } catch (error) {
-      for (const [field, message] of Object.entries(getValidationErrorsByField(error))) {
+      const fieldErrors = Object.entries(getValidationErrorsByField(error))
+      for (const [field, message] of fieldErrors) {
         if (isEquipmentFormField(field)) setError(field, { message })
       }
+      // Uložit is disabled while saving, so focus left it and stayed on the dialog itself.
+      const firstField = fieldErrors.map(([field]) => field).find(isEquipmentFormField)
+      if (firstField) setFocus(firstField)
     }
   }
 
@@ -113,6 +128,7 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
       // `values` resets the form only when the field values differ. After someone saved without
       // changing any, the draft stayed on screen and the next save sent it with the newer version.
       reset(mapEquipmentToFormValues(result.data))
+      shouldFocusFirstFieldAfterRender.current = true
     }
   }
 
@@ -169,7 +185,9 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
                   severity="error"
                   action={
                     isConflict && (
-                      <Button color="inherit" size="small" onClick={() => void loadNewerVersion()}>
+                      // Without autoFocus, focus stayed on the dialog itself: it had left Uložit,
+                      // which is disabled while saving.
+                      <Button autoFocus color="inherit" size="small" onClick={() => void loadNewerVersion()}>
                         Načíst znovu
                       </Button>
                     )

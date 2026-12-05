@@ -1,5 +1,5 @@
 import { Alert, Button, DialogActions, DialogContent, DialogContentText, Stack } from '@mui/material'
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 import { Dialog } from './Dialog'
 
@@ -27,6 +27,11 @@ export function ConfirmActionDialog({
   errorMessage = null,
 }: ConfirmActionDialogProps) {
   const messageId = useId()
+  const backOrCloseButtonRef = useRef<HTMLButtonElement>(null)
+  // The error replaces the confirm button, which had focus, so focus fell to the dialog itself.
+  useEffect(() => {
+    if (errorMessage !== null) backOrCloseButtonRef.current?.focus()
+  }, [errorMessage])
 
   return (
     <Dialog
@@ -53,7 +58,7 @@ export function ConfirmActionDialog({
       <DialogActions>
         {/* Focus starts on the safe button, so an Enter pressed right after opening doesn't cancel
             the record or discard the changes. */}
-        <Button autoFocus onClick={onClose} disabled={isSubmitting}>
+        <Button ref={backOrCloseButtonRef} autoFocus onClick={onClose} disabled={isSubmitting}>
           {errorMessage !== null ? 'Zavřít' : 'Zpět'}
         </Button>
         {errorMessage === null && (
