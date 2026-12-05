@@ -9,6 +9,7 @@ import {
   Typography,
 } from '@mui/material'
 import { isAxiosError } from 'axios'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { useListCategories } from '@/api/categories/categories'
@@ -17,6 +18,7 @@ import {
   useGetEquipmentById,
   useUpdateEquipment,
 } from '@/api/equipment/equipment'
+import type { EquipmentResponse } from '@/api/model'
 import { ConfirmActionDialog } from '@/components/ConfirmActionDialog'
 import { Dialog } from '@/components/Dialog'
 import { EquipmentFormFields } from '@/features/equipment/components/EquipmentFormFields'
@@ -44,13 +46,21 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
   const equipmentQuery = useGetEquipmentById(equipmentId ?? '', {
     query: {
       enabled: equipmentId !== null,
-      // The form follows this data, so a refetch that found a newer version would replace what the
-      // user is typing. Saving gets a 409 instead, and its button loads the newer version.
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
+      refetchOnMount: 'always',
     },
   })
-  const equipment = equipmentQuery.data
+  // The record the form edits: taken from the first response after the dialog opens, then replaced
+  // only by "Načíst znovu". When the form followed the query's data, a reopened record showed the
+  // cached copy at once, and the fresh one replaced what the user had typed meanwhile.
+  const [editedEquipment, setEditedEquipment] = useState<EquipmentResponse | null>(null)
+  if (
+    editedEquipment === null &&
+    equipmentQuery.isSuccess &&
+    equipmentQuery.isFetchedAfterMount &&
+    !equipmentQuery.isFetching
+  ) {
+    setEditedEquipment(equipmentQuery.data)
+  }
   const createEquipment = useCreateEquipment()
   const updateEquipment = useUpdateEquipment()
   const discardChangesConfirmation = useDialogState()
@@ -58,17 +68,18 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
   const {
     control,
     handleSubmit,
+    reset,
     setError,
     formState: { isDirty, isSubmitting },
   } = useForm({
     resolver: zodResolver(equipmentFormSchema),
     defaultValues: mapEquipmentToFormValues(null),
-    ...(equipment ? { values: mapEquipmentToFormValues(equipment) } : {}),
+    ...(editedEquipment ? { values: mapEquipmentToFormValues(editedEquipment) } : {}),
   })
 
-  const isReadOnly = equipment?.isDeleted === true
+  const isReadOnly = editedEquipment?.isDeleted === true
   const loadError = categories.error ?? equipmentQuery.error
-  const isLoading = categories.isPending || (equipmentId !== null && equipmentQuery.isPending)
+  const isLoading = categories.isPending || (equipmentId !== null && editedEquipment === null)
   const isFormShown = loadError === null && !isLoading
   const saveError = createEquipment.error ?? updateEquipment.error
   const isSaveErrorShownAtFields = Object.keys(getValidationErrorsByField(saveError)).some(isEquipmentFormField)
@@ -77,11 +88,11 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
   async function saveAndClose(values: ValidatedEquipmentFormValues) {
     const request = mapFormValuesToEquipmentRequest(values)
     try {
-      // For an existing record the form is shown only once it has loaded, so `equipment` is set.
-      if (equipment) {
+      // For an existing record the form is shown only once it has loaded, so `editedEquipment` is set.
+      if (editedEquipment) {
         await updateEquipment.mutateAsync({
-          id: equipment.id,
-          data: { ...request, version: equipment.version },
+          id: editedEquipment.id,
+          data: { ...request, version: editedEquipment.version },
         })
       } else {
         await createEquipment.mutateAsync({ data: request })
@@ -96,7 +107,13 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
 
   async function loadNewerVersion() {
     updateEquipment.reset()
-    await equipmentQuery.refetch()
+    const result = await equipmentQuery.refetch()
+    if (result.isSuccess) {
+      setEditedEquipment(result.data)
+      // `values` resets the form only when the field values differ. After someone saved without
+      // changing any, the draft stayed on screen and the next save sent it with the newer version.
+      reset(mapEquipmentToFormValues(result.data))
+    }
   }
 
   function closeUnlessUnsavedChanges() {
@@ -126,7 +143,9 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
               {loadError === null && isLoading && <CircularProgress sx={{ alignSelf: 'center' }} />}
               {isFormShown && isReadOnly && (
                 <Alert severity="info">
-                  {equipment?.deletedAt ? `Zrušeno ${formatIsoDateTimeInCzech(equipment.deletedAt)}. ` : ''}
+                  {editedEquipment?.deletedAt
+                    ? `Zrušeno ${formatIsoDateTimeInCzech(editedEquipment.deletedAt)}. `
+                    : ''}
                   Zrušený záznam nelze upravit. Nejdřív ho obnovte.
                 </Alert>
               )}
@@ -151,10 +170,10 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
                   isReadOnly={isReadOnly}
                 />
               )}
-              {isFormShown && equipment && (
+              {isFormShown && editedEquipment && (
                 <Typography variant="body2" color="text.secondary">
-                  ID {equipment.id} · verze {equipment.version} · změněno{' '}
-                  {formatIsoDateTimeInCzech(equipment.updatedAt)}
+                  ID {editedEquipment.id} · verze {editedEquipment.version} · změněno{' '}
+                  {formatIsoDateTimeInCzech(editedEquipment.updatedAt)}
                 </Typography>
               )}
             </Stack>
