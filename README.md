@@ -3,6 +3,43 @@
 A single-page web app for registering company equipment (laptops, monitors, phones) assigned to
 employees: an ASP.NET Core API that stores data in JSON files, and a React + TypeScript frontend.
 
+## Run
+
+You need the .NET 10 SDK and Node.js 20.19+ or 22.12+. In two terminals, from the repository root:
+
+```bash
+dotnet run --project src/EquipmentRegister.Api
+```
+
+```bash
+cd src/EquipmentRegister.Web
+npm install && npm run dev
+```
+
+Then open http://localhost:5173. The API listens on http://localhost:5084, and Vite forwards `/api`
+to it.
+
+The API reads and writes the files in `data/`, the base data set from the assignment. To use another
+folder, for example a copy of the 1,000-record set, pass it on the command line. The app rewrites the
+files on every save, so point it at a copy:
+
+```bash
+dotnet run --project src/EquipmentRegister.Api -- --Storage:DataDirectory=C:/path/to/data
+```
+
+## Test
+
+From the repository root:
+
+```bash
+dotnet test
+```
+
+The tests start the API in memory (`WebApplicationFactory`) and send it HTTP requests. Each test
+class works on its own temporary copy of the hand-off data, so the tests don't touch `data/`. The
+frontend has no automated tests; `npm run build` in `src/EquipmentRegister.Web` type-checks and
+builds it.
+
 ## Data model
 
 The data lives in two JSON files in the folder set by `Storage:DataDirectory` in `appsettings.json`.
