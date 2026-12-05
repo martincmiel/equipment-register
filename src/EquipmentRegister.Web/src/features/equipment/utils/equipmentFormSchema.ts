@@ -5,6 +5,12 @@ import { isEquipmentStatus } from '@/features/equipment/utils/isEquipmentStatus'
 import { parsePriceText } from '@/features/equipment/utils/parsePriceText'
 import { getTodayAsLocalIsoDate } from '@/lib/getTodayAsLocalIsoDate'
 
+// The date input accepts years past 9999 ("10000-01-01"), which the API can't read. As text such a
+// date also sorts before "2026-…", so the not-in-the-future check let it through.
+function hasFourDigitYear(date: string): boolean {
+  return /^[0-9]{4}-/.test(date)
+}
+
 // The same rules and messages as EquipmentRequestValidator on the server; change both together.
 // Every field is a plain string with checks. A type error, such as z.enum on an empty status, makes
 // Zod skip the superRefine below, so its errors would appear only on the second save.
@@ -24,6 +30,7 @@ export const equipmentFormSchema = z
     purchaseDate: z
       .string()
       .min(1, 'Zadejte datum pořízení.')
+      .refine(hasFourDigitYear, 'Zadejte platné datum.')
       // Inside the function, so "today" is read on every validation, not once when this file loads.
       .refine((date) => date <= getTodayAsLocalIsoDate(), 'Datum pořízení nemůže být v budoucnosti.'),
     purchasePrice: z
@@ -40,7 +47,7 @@ export const equipmentFormSchema = z
         (text) => (parsePriceText(text)?.decimalPlaces ?? 0) <= 2,
         'Cena může mít nejvýše 2 desetinná místa.',
       ),
-    warrantyUntil: z.string(),
+    warrantyUntil: z.string().refine((date) => date === '' || hasFourDigitYear(date), 'Zadejte platné datum.'),
     note: z.string().trim().max(1000, 'Poznámka může mít nejvýše 1000 znaků.'),
   })
   .superRefine((values, context) => {
@@ -53,6 +60,7 @@ export const equipmentFormSchema = z
       else if (values.assignedTo.length > 100) addError('assignedTo', 'Jméno může mít nejvýše 100 znaků.')
 
       if (values.assignedDate === '') addError('assignedDate', 'Zadejte datum přidělení.')
+      else if (!hasFourDigitYear(values.assignedDate)) addError('assignedDate', 'Zadejte platné datum.')
       else if (values.purchaseDate !== '' && values.assignedDate < values.purchaseDate)
         addError('assignedDate', 'Datum přidělení nemůže být před datem pořízení.')
     }
