@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: { tsconfigPaths: true },
   server: {
-    proxy: { '/api': 'http://localhost:5084' },
+    // The E2E tests set API_URL: they start their own API on a copy of the test data
+    // (playwright.config.ts).
+    proxy: { '/api': process.env.API_URL ?? 'http://localhost:5084' },
   },
 })
