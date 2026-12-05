@@ -41,18 +41,19 @@ export function Dialog({
         onClose?.(reason)
       }}
     >
-      {title && (
-        <DialogTitle
-          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}
+      {/* Outside the title: inside it, the button's label became part of the dialog's name, and a
+          screen reader announced "Nový záznam Zavřít". */}
+      {title && hasCloseButton && (
+        <IconButton
+          size="small"
+          onClick={() => onClose?.('closeButton')}
+          aria-label="Zavřít"
+          sx={{ position: 'absolute', top: 16, right: 24 }}
         >
-          {title}
-          {hasCloseButton && (
-            <IconButton size="small" onClick={() => onClose?.('closeButton')} aria-label="Zavřít">
-              <Close />
-            </IconButton>
-          )}
-        </DialogTitle>
+          <Close />
+        </IconButton>
       )}
+      {title && <DialogTitle sx={hasCloseButton ? { pr: 9 } : undefined}>{title}</DialogTitle>}
       {children}
     </MuiDialog>
   )
