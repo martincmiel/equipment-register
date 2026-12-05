@@ -38,9 +38,9 @@ dotnet test
 The tests start the API in memory (`WebApplicationFactory`) and send it HTTP requests. Each test
 class works on its own temporary copy of the hand-off data, so the tests don't touch `data/`.
 
-End-to-end tests (Playwright, in Chromium) click through the main scenario. They start their own
-API on a temporary copy of the hand-off data and their own Vite, on ports 5090 and 5180, so the app
-can keep running:
+End-to-end tests (Playwright, in Chromium) click through the main scenario and a concurrent edit.
+They start their own API on a temporary copy of the hand-off data and their own Vite, on ports 5090
+and 5180, so the app can keep running:
 
 ```bash
 cd src/EquipmentRegister.Web
