@@ -277,6 +277,9 @@ The assignment allows at most two:
 
 ## What next
 
+- Suggest the next free inventory number in the new-record dialog: the highest number across all
+  records, cancelled ones included, plus one. Today the user types the number from the label on the
+  device, and the dialog says so.
 - A database: a new storage project with a unique index on the inventory number,
   `UPDATE … WHERE Version = @v`, and search and sort in SQL, registered in `Program.cs` instead of
   the JSON repositories.

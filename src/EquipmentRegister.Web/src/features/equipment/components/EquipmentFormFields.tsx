@@ -58,6 +58,10 @@ export function EquipmentFormFields({ control, categories, isReadOnly }: Equipme
           // Only shown in capitals; the schema's toUpperCase sends them in capitals.
           sx={{ '& input': { textTransform: 'uppercase' } }}
           {...getTextFieldProps(inventoryNumber)}
+          helperText={
+            inventoryNumber.fieldState.error?.message ??
+            (isReadOnly ? undefined : 'Ze štítku na zařízení')
+          }
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 8 }}>
