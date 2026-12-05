@@ -171,7 +171,9 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
           <DialogContent>
             <Stack spacing={2}>
               {loadError !== null && <Alert severity="error">{getErrorMessageForUser(loadError)}</Alert>}
-              {loadError === null && isLoading && <CircularProgress sx={{ alignSelf: 'center' }} />}
+              {loadError === null && isLoading && (
+                <CircularProgress aria-label="Načítání" sx={{ alignSelf: 'center' }} />
+              )}
               {isFormShown && isReadOnly && (
                 <Alert severity="info">
                   {editedEquipment?.deletedAt
