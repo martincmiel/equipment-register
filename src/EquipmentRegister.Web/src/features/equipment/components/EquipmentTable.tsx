@@ -12,6 +12,7 @@ import {
   TableSortLabel,
   Tooltip,
 } from '@mui/material'
+import type { Ref } from 'react'
 
 import { EquipmentSortColumn, SortDirection, type EquipmentListItemResponse } from '@/api/model'
 import { equipmentStatusLabels } from '@/features/equipment/utils/equipmentStatusLabels'
@@ -31,6 +32,7 @@ type EquipmentTableProps = {
   onSortColumnClick: (column: EquipmentSortColumn) => void
   onOpenEquipmentClick: (equipmentId: string) => void
   onCancelOrRestoreEquipmentClick: (equipment: EquipmentListItemResponse) => void
+  tableBodyRef: Ref<HTMLTableSectionElement>
 }
 
 export function EquipmentTable({
@@ -42,6 +44,7 @@ export function EquipmentTable({
   onSortColumnClick,
   onOpenEquipmentClick,
   onCancelOrRestoreEquipmentClick,
+  tableBodyRef,
 }: EquipmentTableProps) {
   function renderSortableHeaderCell(column: EquipmentSortColumn, label: string) {
     const isActive = sortBy === column
@@ -88,7 +91,7 @@ export function EquipmentTable({
             <TableCell align="right">Akce</TableCell>
           </TableRow>
         </TableHead>
-        <TableBody>
+        <TableBody ref={tableBodyRef}>
           {items.map((item) => {
             const openLabel = item.isDeleted ? 'Zobrazit' : 'Detail / upravit'
             const cancelOrRestoreLabel = item.isDeleted ? 'Obnovit' : 'Zrušit'

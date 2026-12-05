@@ -1,4 +1,5 @@
 import { FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material'
+import type { Ref } from 'react'
 
 import { EquipmentStatus, type CategoryResponse } from '@/api/model'
 import type { EquipmentListFilters } from '@/features/equipment/types/equipmentListFilters'
@@ -9,6 +10,7 @@ type EquipmentFiltersProps = {
   categories: CategoryResponse[]
   onFiltersChange: (filters: EquipmentListFilters) => void
   onIncludeCancelledChange: (includeCancelled: boolean) => void
+  searchInputRef: Ref<HTMLInputElement>
 }
 
 export function EquipmentFilters({
@@ -16,6 +18,7 @@ export function EquipmentFilters({
   categories,
   onFiltersChange,
   onIncludeCancelledChange,
+  searchInputRef,
 }: EquipmentFiltersProps) {
   return (
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
@@ -25,6 +28,7 @@ export function EquipmentFilters({
         type="search"
         size="small"
         value={filters.search}
+        inputRef={searchInputRef}
         onChange={(event) => onFiltersChange({ ...filters, search: event.target.value })}
         sx={{ minWidth: 280 }}
       />

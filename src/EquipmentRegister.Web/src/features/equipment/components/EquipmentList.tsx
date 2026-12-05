@@ -10,7 +10,7 @@ import {
   Typography,
 } from '@mui/material'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useListCategories } from '@/api/categories/categories'
 import { useListEquipment } from '@/api/equipment/equipment'
@@ -60,6 +60,27 @@ export function EquipmentList() {
   // A new key per open remounts the dialog. Without it, the next one still shows the error from the
   // last cancel or restore.
   const [cancelOrRestoreDialogKey, setCancelOrRestoreDialogKey] = useState(0)
+  const rowIndexWithCancelOrRestoreDialog = useRef<number | null>(null)
+  const tableBodyRef = useRef<HTMLTableSectionElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  // A cancelled row leaves the list (unless cancelled ones are shown), and the button that opened
+  // the confirmation goes with it, so MUI had nothing to give focus back to and it fell to the top
+  // of the page. It goes to the Zrušit button of the row now in the same place instead, or to the
+  // search field when no row is left.
+  useEffect(() => {
+    const rowIndex = rowIndexWithCancelOrRestoreDialog.current
+    if (rowIndex === null || cancelOrRestoreDialog.isOpen || equipment.isFetching) return
+    rowIndexWithCancelOrRestoreDialog.current = null
+    if (equipment.data?.items.some((item) => item.id === cancelOrRestoreDialog.subject?.id)) return
+    const rows = tableBodyRef.current?.rows ?? []
+    if (rows.length === 0) {
+      searchInputRef.current?.focus()
+      return
+    }
+    const buttons = rows[Math.min(rowIndex, rows.length - 1)]?.querySelectorAll('button') ?? []
+    buttons[buttons.length - 1]?.focus()
+  }, [cancelOrRestoreDialog.isOpen, cancelOrRestoreDialog.subject, equipment.isFetching, equipment.data])
 
   // When records disappear (someone cancels them, or cancelled ones are hidden), the current page can
   // end up past the last one, which the API returns empty. Moving back during render keeps the
@@ -93,9 +114,10 @@ export function EquipmentList() {
     formDialog.open(equipmentId)
   }
 
-  function openCancelOrRestoreDialog(equipment: EquipmentListItemResponse) {
+  function openCancelOrRestoreDialog(item: EquipmentListItemResponse) {
     setCancelOrRestoreDialogKey((key) => key + 1)
-    cancelOrRestoreDialog.open(equipment)
+    rowIndexWithCancelOrRestoreDialog.current = equipment.data?.items.indexOf(item) ?? null
+    cancelOrRestoreDialog.open(item)
   }
 
   let equipmentIdWithOpenDialog: string | null = null
@@ -112,6 +134,7 @@ export function EquipmentList() {
         categories={categories.data ?? []}
         onFiltersChange={changeFiltersAndGoToFirstPage}
         onIncludeCancelledChange={showOrHideCancelledOnTheSamePage}
+        searchInputRef={searchInputRef}
       />
 
       {equipment.isError && (
@@ -149,6 +172,7 @@ export function EquipmentList() {
             onSortColumnClick={sortByColumnOrToggleDirection}
             onOpenEquipmentClick={openFormDialog}
             onCancelOrRestoreEquipmentClick={openCancelOrRestoreDialog}
+            tableBodyRef={tableBodyRef}
           />
           <TablePagination
             component="div"
