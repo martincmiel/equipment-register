@@ -128,6 +128,21 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
 
   return (
     <>
+      {/* Before the form's dialog: "Zahodit změny" closes both at once, and each puts focus back
+          where it was when it opened, in this order. After the form's dialog, this one went last and
+          put focus into the closing form, so it fell to the top of the page. */}
+      <ConfirmActionDialog
+        open={discardChangesConfirmation.isOpen}
+        onClose={discardChangesConfirmation.close}
+        onConfirm={() => {
+          discardChangesConfirmation.close()
+          onClose()
+        }}
+        title="Zahodit změny?"
+        message="Formulář má neuložené změny. Když ho zavřete, ztratí se."
+        confirmLabel="Zahodit změny"
+      />
+
       <Dialog
         open={open}
         onClose={closeUnlessUnsavedChanges}
@@ -190,18 +205,6 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
           </DialogActions>
         </form>
       </Dialog>
-
-      <ConfirmActionDialog
-        open={discardChangesConfirmation.isOpen}
-        onClose={discardChangesConfirmation.close}
-        onConfirm={() => {
-          discardChangesConfirmation.close()
-          onClose()
-        }}
-        title="Zahodit změny?"
-        message="Formulář má neuložené změny. Když ho zavřete, ztratí se."
-        confirmLabel="Zahodit změny"
-      />
     </>
   )
 }
