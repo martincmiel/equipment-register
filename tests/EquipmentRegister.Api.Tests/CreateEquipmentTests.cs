@@ -270,6 +270,16 @@ public sealed class CreateEquipmentTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
+    public async Task Price_is_at_most_999_999_999_99()
+    {
+        await AssertCreated(await PostEquipment(ValidRequest() with { PurchasePrice = 999_999_999.99m }));
+
+        var response = await PostEquipment(ValidRequest() with { PurchasePrice = 1_000_000_000m });
+
+        await AssertValidationProblemAt(response, "PurchasePrice");
+    }
+
+    [Fact]
     public async Task Price_sent_as_text_is_rejected()
     {
         var body = JsonSerializer.SerializeToNode(ValidRequest(), JsonSerializerOptions.Web)!.AsObject();

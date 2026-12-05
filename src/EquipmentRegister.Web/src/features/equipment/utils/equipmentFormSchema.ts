@@ -33,6 +33,10 @@ export const equipmentFormSchema = z
       .refine((text) => parsePriceText(text) !== null, 'Zadejte cenu jako číslo, například 4567,89.')
       .refine((text) => (parsePriceText(text)?.value ?? 0) >= 0, 'Cena nemůže být záporná.')
       .refine(
+        (text) => (parsePriceText(text)?.value ?? 0) <= 999_999_999.99,
+        'Cena může být nejvýše 999 999 999,99 Kč.',
+      )
+      .refine(
         (text) => (parsePriceText(text)?.decimalPlaces ?? 0) <= 2,
         'Cena může mít nejvýše 2 desetinná místa.',
       ),

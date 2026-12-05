@@ -64,6 +64,7 @@ the app, which writes to `data/`, doesn't change what they start from.
 | Purchase date required, not in the future | validator | yes | 400 at `PurchaseDate` | `Purchase_date_is_required_and_not_in_the_future` |
 | Warranty end not before the purchase date | validator | yes | 400 at `WarrantyUntil` | `Warranty_cannot_end_before_the_purchase_date` |
 | Price required, at least 0, at most 2 decimals | validator | yes | 400 at `PurchasePrice` | `Price_is_required_not_negative_and_has_at_most_two_decimals` |
+| Price at most 999 999 999,99 ¹ | validator | yes | 400 at `PurchasePrice` | `Price_is_at_most_999_999_999_99` |
 | Note max 1000 characters | validator | yes | 400 at `Note` | `Note_is_at_most_1000_characters` |
 | A save with an outdated `Version` fails | service, then repository under the write lock | – | 409 | `Stale_version_is_a_conflict_even_when_fields_are_invalid`, `Cancel_with_a_stale_version_is_a_conflict`, `Restore_with_a_stale_version_is_a_conflict` |
 | `Assigned` equipment can't be cancelled | service | – | 409 | `Assigned_equipment_cannot_be_cancelled` |
@@ -81,3 +82,6 @@ Text values are trimmed, and a blank value counts as empty
   and creating a new one, which uses up the mistyped number for good.
 - Without the read-only rule, a cancelled record could be edited to `Assigned`, a state the cancel
   rule forbids. Restore first, then edit.
+- Without a maximum price, the browser rounded a 17-digit price before sending it
+  (12345678901234567 was sent as 12345678901234568), and the API couldn't read a 31-digit one at
+  all.

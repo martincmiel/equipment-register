@@ -69,6 +69,7 @@ public sealed class EquipmentRequestValidator : AbstractValidator<EquipmentReque
         RuleFor(request => request.PurchasePrice)
             .NotNull().WithMessage("Zadejte pořizovací cenu.")
             .GreaterThanOrEqualTo(0m).WithMessage("Cena nemůže být záporná.")
+            .LessThanOrEqualTo(999_999_999.99m).WithMessage("Cena může být nejvýše 999 999 999,99 Kč.")
             .Must(price => decimal.Round(price!.Value, 2) == price).WithMessage("Cena může mít nejvýše 2 desetinná místa.");
 
         RuleFor(request => request.Note)
