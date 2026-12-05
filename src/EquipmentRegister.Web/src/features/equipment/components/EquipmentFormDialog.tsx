@@ -1,5 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, CircularProgress, DialogActions, DialogContent, Stack } from '@mui/material'
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  DialogActions,
+  DialogContent,
+  Stack,
+  Typography,
+} from '@mui/material'
 import { isAxiosError } from 'axios'
 import { useForm } from 'react-hook-form'
 
@@ -20,6 +28,7 @@ import {
 import { equipmentFormSchema } from '@/features/equipment/utils/equipmentFormSchema'
 import { isEquipmentFormField } from '@/features/equipment/utils/isEquipmentFormField'
 import { useDialogState } from '@/hooks/useDialogState'
+import { formatIsoDateTimeInCzech } from '@/lib/formatIsoDateTimeInCzech'
 import { getErrorMessageForUser } from '@/lib/getErrorMessageForUser'
 import { getValidationErrorsByField } from '@/lib/getValidationErrorsByField'
 
@@ -116,7 +125,10 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
               {loadError !== null && <Alert severity="error">{getErrorMessageForUser(loadError)}</Alert>}
               {loadError === null && isLoading && <CircularProgress sx={{ alignSelf: 'center' }} />}
               {isFormShown && isReadOnly && (
-                <Alert severity="info">Zrušený záznam nelze upravit. Nejdřív ho obnovte.</Alert>
+                <Alert severity="info">
+                  {equipment?.deletedAt ? `Zrušeno ${formatIsoDateTimeInCzech(equipment.deletedAt)}. ` : ''}
+                  Zrušený záznam nelze upravit. Nejdřív ho obnovte.
+                </Alert>
               )}
               {saveError !== null && !isSaveErrorShownAtFields && (
                 <Alert
@@ -138,6 +150,12 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
                   categories={categories.data ?? []}
                   isReadOnly={isReadOnly}
                 />
+              )}
+              {isFormShown && equipment && (
+                <Typography variant="body2" color="text.secondary">
+                  ID {equipment.id} · verze {equipment.version} · změněno{' '}
+                  {formatIsoDateTimeInCzech(equipment.updatedAt)}
+                </Typography>
               )}
             </Stack>
           </DialogContent>
