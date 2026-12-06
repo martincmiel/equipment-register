@@ -11,6 +11,27 @@ function hasFourDigitYear(date: string): boolean {
   return /^[0-9]{4}-/.test(date)
 }
 
+function getAssignedToError(assignedTo: string): string | null {
+  if (assignedTo === '') return 'Zadejte, komu je vybavení přiděleno.'
+  if (assignedTo.length > 100) return 'Jméno může mít nejvýše 100 znaků.'
+  return null
+}
+
+// Dates are YYYY-MM-DD text, which compares in date order.
+function getAssignedDateError(values: { assignedDate: string; purchaseDate: string }): string | null {
+  if (values.assignedDate === '') return 'Zadejte datum přidělení.'
+  if (!hasFourDigitYear(values.assignedDate)) return 'Zadejte platné datum.'
+  if (values.purchaseDate !== '' && values.assignedDate < values.purchaseDate)
+    return 'Datum přidělení nemůže být před datem pořízení.'
+  return null
+}
+
+function getWarrantyUntilError(values: { warrantyUntil: string; purchaseDate: string }): string | null {
+  if (values.warrantyUntil !== '' && values.purchaseDate !== '' && values.warrantyUntil < values.purchaseDate)
+    return 'Záruka nemůže končit před datem pořízení.'
+  return null
+}
+
 // The same rules and messages as EquipmentRequestValidator on the server; change both together.
 // Every field is a plain string with checks. A type error, such as z.enum on an empty status, makes
 // Zod skip the superRefine below, so its errors would appear only on the second save.
@@ -51,20 +72,15 @@ export const equipmentFormSchema = z
     note: z.string().trim().max(1000, 'Poznámka může mít nejvýše 1000 znaků.'),
   })
   .superRefine((values, context) => {
-    const addError = (field: 'assignedTo' | 'assignedDate' | 'warrantyUntil', message: string) =>
-      context.addIssue({ code: 'custom', path: [field], message })
-
-    // Dates are YYYY-MM-DD text, which compares in date order.
-    if (values.status === EquipmentStatus.Assigned) {
-      if (values.assignedTo === '') addError('assignedTo', 'Zadejte, komu je vybavení přiděleno.')
-      else if (values.assignedTo.length > 100) addError('assignedTo', 'Jméno může mít nejvýše 100 znaků.')
-
-      if (values.assignedDate === '') addError('assignedDate', 'Zadejte datum přidělení.')
-      else if (!hasFourDigitYear(values.assignedDate)) addError('assignedDate', 'Zadejte platné datum.')
-      else if (values.purchaseDate !== '' && values.assignedDate < values.purchaseDate)
-        addError('assignedDate', 'Datum přidělení nemůže být před datem pořízení.')
+    const addErrorIfAny = (field: 'assignedTo' | 'assignedDate' | 'warrantyUntil', message: string | null) => {
+      if (message !== null) context.addIssue({ code: 'custom', path: [field], message })
     }
 
-    if (values.warrantyUntil !== '' && values.purchaseDate !== '' && values.warrantyUntil < values.purchaseDate)
-      addError('warrantyUntil', 'Záruka nemůže končit před datem pořízení.')
+    // Komu and Datum přidělení are hidden for other statuses and sent as null, so they mustn't block the save.
+    if (values.status === EquipmentStatus.Assigned) {
+      addErrorIfAny('assignedTo', getAssignedToError(values.assignedTo))
+      addErrorIfAny('assignedDate', getAssignedDateError(values))
+    }
+
+    addErrorIfAny('warrantyUntil', getWarrantyUntilError(values))
   })
