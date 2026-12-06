@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using EquipmentRegister.Application.Dtos;
 using EquipmentRegister.Application.Entities;
 using EquipmentRegister.Application.Repositories;
@@ -77,9 +78,11 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
 
         return outcome switch
         {
-            CreateEquipmentOutcome.Created =>
-                CreatedAtAction(nameof(GetEquipmentById), new { id = equipment!.Id }, equipment),
-            CreateEquipmentOutcome.Invalid => CreateValidationProblem(errors!),
+            CreateEquipmentOutcome.Created => CreatedAtAction(
+                nameof(GetEquipmentById),
+                new { id = (equipment ?? throw new UnreachableException()).Id },
+                equipment),
+            CreateEquipmentOutcome.Invalid => CreateValidationProblem(errors ?? throw new UnreachableException()),
         };
     }
 
@@ -105,7 +108,7 @@ public sealed class EquipmentController(EquipmentService equipmentService) : Con
         return outcome switch
         {
             UpdateEquipmentOutcome.Updated => Ok(equipment),
-            UpdateEquipmentOutcome.Invalid => CreateValidationProblem(errors!),
+            UpdateEquipmentOutcome.Invalid => CreateValidationProblem(errors ?? throw new UnreachableException()),
             UpdateEquipmentOutcome.NotFound => CreateEquipmentNotFoundProblem(id),
             UpdateEquipmentOutcome.Cancelled => CreateCancelledEquipmentIsReadOnlyProblem(),
             UpdateEquipmentOutcome.VersionConflict => CreateVersionConflictProblem(),
