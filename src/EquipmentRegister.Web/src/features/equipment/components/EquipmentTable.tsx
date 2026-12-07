@@ -63,14 +63,12 @@ export function EquipmentTable({
   }
 
   return (
-    // Without the minimum height, a last page with one row shrank the table from 468 to 81 px and
-    // the pager jumped up from under the mouse.
+    // At least one page of one-line rows tall, so the pager doesn't move up on a shorter last page.
     <TableContainer sx={{ minHeight: headerRowHeight + pageSize * oneLineRowHeight }}>
       <Table
         size="small"
-        // With the default automatic layout each page sized the columns to its own rows, so they
-        // jumped when paging. INV-0031's 100-character name has no space; without overflowWrap it
-        // runs over the columns to its right.
+        // Fixed layout, or each page sizes the columns to its own rows and they jump when paging.
+        // overflowWrap breaks words with no space, such as INV-0031's 100-character name.
         sx={{ tableLayout: 'fixed', minWidth: 900, '& td': { overflowWrap: 'anywhere' } }}
       >
         <colgroup>
@@ -123,7 +121,7 @@ export function EquipmentTable({
                 <TableCell>{item.categoryName}</TableCell>
                 <TableCell>{equipmentStatusLabels[item.status]}</TableCell>
                 <TableCell>{item.assignedTo ?? '—'}</TableCell>
-                {/* Without this, a click on Zrušit or Obnovit also reached the row and opened the
+                {/* Clicks on Zrušit or Obnovit must not reach the row, which would open the
                     record's dialog under the confirmation. */}
                 <TableCell
                   align="right"

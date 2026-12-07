@@ -16,7 +16,7 @@ cpSync(join(repositoryRoot, 'tests', 'EquipmentRegister.Api.Tests', 'data'), dat
   recursive: true,
 })
 
-// Release: while the app runs from bin/Debug it locks the files there, and a Debug build failed.
+// Release: the app running from bin/Debug locks the files there, so a Debug build would fail.
 const api = spawn(
   'dotnet',
   [

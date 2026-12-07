@@ -64,10 +64,9 @@ export function EquipmentList() {
   const tableBodyRef = useRef<HTMLTableSectionElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  // A cancelled row leaves the list (unless cancelled ones are shown), and the button that opened
-  // the confirmation goes with it, so MUI had nothing to give focus back to and it fell to the top
-  // of the page. It goes to the Zrušit button of the row now in the same place instead, or to the
-  // search field when no row is left.
+  // A cancelled row leaves the list (unless cancelled ones are shown) and takes the button that
+  // opened the confirmation with it, so MUI has nowhere to return focus. Focus goes to the Zrušit
+  // button of the row now in its place, or to the search field when no row is left.
   useEffect(() => {
     const rowIndex = rowIndexWithCancelOrRestoreDialog.current
     if (rowIndex === null || cancelOrRestoreDialog.isOpen || equipment.isFetching) return
@@ -194,8 +193,8 @@ export function EquipmentList() {
         />
       )}
 
-      {/* Without the prefix, this key and the form dialog's were both 1 after one open of each, and
-          React warned about two siblings with the same key. */}
+      {/* Prefixed: the form dialog's key is a counter too, and React warns about two siblings
+          with one key. */}
       {cancelOrRestoreDialog.subject !== null && (
         <CancelOrRestoreEquipmentDialog
           key={`cancel-or-restore-${cancelOrRestoreDialogKey}`}

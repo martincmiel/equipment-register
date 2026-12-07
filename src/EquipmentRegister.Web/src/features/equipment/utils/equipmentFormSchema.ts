@@ -6,7 +6,7 @@ import { parsePriceText } from '@/features/equipment/utils/parsePriceText'
 import { getTodayAsLocalIsoDate } from '@/lib/getTodayAsLocalIsoDate'
 
 // The date input accepts years past 9999 ("10000-01-01"), which the API can't read. As text such a
-// date also sorts before "2026-…", so the not-in-the-future check let it through.
+// date also sorts before "2026-…", so the not-in-the-future check would let it through.
 function hasFourDigitYear(date: string): boolean {
   return /^[0-9]{4}-/.test(date)
 }

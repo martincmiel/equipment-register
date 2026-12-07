@@ -49,9 +49,8 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
       refetchOnMount: 'always',
     },
   })
-  // The record the form edits: taken from the first response after the dialog opens, then replaced
-  // only by "Načíst znovu". When the form followed the query's data, a reopened record showed the
-  // cached copy at once, and the fresh one replaced what the user had typed meanwhile.
+  // The record the form edits: the first response after the dialog opens, replaced only by
+  // "Načíst znovu". A background refetch must not overwrite what the user is typing.
   const [editedEquipment, setEditedEquipment] = useState<EquipmentResponse | null>(null)
   if (
     editedEquipment === null &&
@@ -86,9 +85,9 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
   const isSaveErrorShownAtFields = Object.keys(getValidationErrorsByField(saveError)).some(isEquipmentFormField)
   const isConflict = isAxiosError(saveError) && saveError.response?.status === 409
 
-  // After "Načíst znovu" the alert goes away with the button that had focus, so focus fell to the
+  // After "Načíst znovu" the alert goes away with its focused button, so focus would drop to the
   // dialog itself. Not setFocus right after reset: reset forgets the fields' elements until they
-  // render again, so it did nothing.
+  // render again, so the call does nothing.
   const shouldFocusFirstFieldAfterRender = useRef(false)
   useEffect(() => {
     if (!shouldFocusFirstFieldAfterRender.current) return
@@ -114,7 +113,7 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
       for (const [field, message] of fieldErrors) {
         if (isEquipmentFormField(field)) setError(field, { message })
       }
-      // Uložit is disabled while saving, so focus left it and stayed on the dialog itself.
+      // Uložit loses focus while disabled for the save; this puts it on the first marked field.
       const firstField = fieldErrors.map(([field]) => field).find(isEquipmentFormField)
       if (firstField) setFocus(firstField)
     }
@@ -125,8 +124,8 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
     const result = await equipmentQuery.refetch()
     if (result.isSuccess) {
       setEditedEquipment(result.data)
-      // `values` resets the form only when the field values differ. After someone saved without
-      // changing any, the draft stayed on screen and the next save sent it with the newer version.
+      // `values` resets the form only when the field values differ. If the other save changed no
+      // field, the draft would stay and the next save would send it with the newer version.
       reset(mapEquipmentToFormValues(result.data))
       shouldFocusFirstFieldAfterRender.current = true
     }
@@ -144,9 +143,9 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
 
   return (
     <>
-      {/* Before the form's dialog: "Zahodit změny" closes both at once, and each puts focus back
-          where it was when it opened, in this order. After the form's dialog, this one went last and
-          put focus into the closing form, so it fell to the top of the page. */}
+      {/* Before the form's dialog: "Zahodit změny" closes both at once, and each returns focus to
+          where it was when it opened, in this order. The other way round, focus ends in the
+          closing form and drops to the top of the page. */}
       <ConfirmActionDialog
         open={discardChangesConfirmation.isOpen}
         onClose={discardChangesConfirmation.close}
@@ -187,8 +186,7 @@ export function EquipmentFormDialog({ open, equipmentId, onClose }: EquipmentFor
                   severity="error"
                   action={
                     isConflict && (
-                      // Without autoFocus, focus stayed on the dialog itself: it had left Uložit,
-                      // which is disabled while saving.
+                      // autoFocus: Uložit lost focus when it was disabled for the save.
                       <Button autoFocus color="inherit" size="small" onClick={() => void loadNewerVersion()}>
                         Načíst znovu
                       </Button>

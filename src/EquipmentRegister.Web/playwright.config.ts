@@ -6,8 +6,8 @@ const appPort = 5180
 
 export default defineConfig({
   testDir: 'e2e',
-  // On a fresh clone the first run took 27 s and over 30 s per test, while Vite prepared the app on
-  // the first page load; the default 30 s failed it.
+  // The first run after a clone takes about 30 s per test while Vite prepares the app, so the
+  // default 30 s is too short.
   timeout: 60_000,
   use: { baseURL: `http://localhost:${appPort}` },
   webServer: [
@@ -18,7 +18,7 @@ export default defineConfig({
       timeout: 180_000,
     },
     {
-      // Without --bypass-lock, Vite refused to start while `npm run dev` ran for this project.
+      // --bypass-lock: without it Vite won't start while `npm run dev` runs for this project.
       command: `npx vite --port ${appPort} --strictPort --bypass-lock`,
       url: `http://localhost:${appPort}`,
       env: { API_URL: apiUrl },

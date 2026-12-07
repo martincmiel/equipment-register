@@ -28,7 +28,7 @@ export function ConfirmActionDialog({
 }: ConfirmActionDialogProps) {
   const messageId = useId()
   const backOrCloseButtonRef = useRef<HTMLButtonElement>(null)
-  // The error replaces the confirm button, which had focus, so focus fell to the dialog itself.
+  // The error replaces the focused confirm button. Without this, focus drops to the dialog itself.
   useEffect(() => {
     if (errorMessage !== null) backOrCloseButtonRef.current?.focus()
   }, [errorMessage])

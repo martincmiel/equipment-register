@@ -61,8 +61,8 @@ public sealed class EquipmentService(
         var equipment = EquipmentMapping.MapValidRequestToNewEquipment(trimmedRequest);
         var outcome = await equipmentRepository.AddEquipmentAsync(equipment, cancellationToken);
 
-        // Logged before the switch, not in it: turned into a switch statement so that a case can log,
-        // it builds even with an outcome left out. CS8509 checks only switch expressions.
+        // Logged here, not in the switch: a case that logs needs a switch statement, and a switch
+        // statement builds even with an outcome missing. CS8509 checks only switch expressions.
         if (outcome == AddEquipmentOutcome.Added)
         {
             LogSavedChange(equipment, "created");

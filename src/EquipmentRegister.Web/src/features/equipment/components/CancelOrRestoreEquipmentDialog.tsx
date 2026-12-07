@@ -18,8 +18,8 @@ export function CancelOrRestoreEquipmentDialog({
   onClose,
 }: CancelOrRestoreEquipmentDialogProps) {
   const queryClient = useQueryClient()
-  // Without the refetch, a row that got a stale-version 409 kept its old version, so trying again
-  // got the same 409. The global handler refetches only after a success.
+  // Refetch after an error too: after a stale-version 409 the row still has its old version, and
+  // trying again gets the same 409. The global handler refetches only after a success.
   const cancelEquipment = useCancelEquipment({
     mutation: { onError: () => queryClient.invalidateQueries() },
   })
