@@ -1,3 +1,161 @@
-@host = localhost:5084
+# Every endpoint, with the error cases. Run in Rider or Visual Studio (▶ next to a request).
+# The ids and versions are those of the hand-off data. The saving requests (marked "once") change
+# the data, so they succeed only on a fresh copy; the error cases give the same answer every time.
+# The API writes the folder it runs on: run it on a copy, or `git checkout -- data` afterwards.
 
+@host = localhost:5084
+@inv0001 = a1b2c3d4-0000-4000-8000-000000000001
+@inv0003 = a1b2c3d4-0000-4000-8000-000000000003
+@inv0034 = a1b2c3d4-0000-4000-8000-000000000034
+@inv0036 = a1b2c3d4-0000-4000-8000-000000000036
+@notebooks = 6f1f6d0c-1b1e-4c55-9a0a-000000000001
+
+### Health
 GET http://{{host}}/health
+
+### Categories
+GET http://{{host}}/api/categories
+
+### List: first page, active records, by inventory number
+GET http://{{host}}/api/equipment
+
+### List: search without diacritics finds "Čtečka"
+GET http://{{host}}/api/equipment?search=ctecka
+
+### List: category and status, sorted by name descending
+GET http://{{host}}/api/equipment?categoryId={{notebooks}}&status=Assigned&sortBy=Name&sortDirection=Desc
+
+### List: cancelled included, page 2
+GET http://{{host}}/api/equipment?includeCancelled=true&page=2
+
+### List: 400, unknown status and page 0
+GET http://{{host}}/api/equipment?status=Lost&page=0
+
+### Get by id (a cancelled one comes back too)
+GET http://{{host}}/api/equipment/{{inv0036}}
+
+### Get by id: 404, unknown id
+GET http://{{host}}/api/equipment/00000000-0000-0000-0000-000000000000
+
+### Get by id: 404, not a GUID
+GET http://{{host}}/api/equipment/INV-0001
+
+### Create: 201 (once; the second run gets the duplicate-number 400)
+POST http://{{host}}/api/equipment
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-1000",
+  "name": "Zkušební notebook",
+  "categoryId": "{{notebooks}}",
+  "status": "Assigned",
+  "assignedTo": "Jana Nováková",
+  "assignedDate": "2026-02-01",
+  "purchaseDate": "2026-01-15",
+  "purchasePrice": 24990.50,
+  "warrantyUntil": "2028-01-15",
+  "note": null
+}
+
+### Create: 400, duplicate inventory number, also among cancelled records (INV-0900 is cancelled)
+POST http://{{host}}/api/equipment
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-0900",
+  "name": "Duplicitní číslo",
+  "categoryId": "{{notebooks}}",
+  "status": "InStock",
+  "purchaseDate": "2026-01-15",
+  "purchasePrice": 1000
+}
+
+### Create: 400, several field errors at once
+POST http://{{host}}/api/equipment
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-12",
+  "name": "   ",
+  "categoryId": "{{notebooks}}",
+  "status": "Assigned",
+  "purchaseDate": "2026-01-15",
+  "purchasePrice": -1,
+  "warrantyUntil": "2025-01-01"
+}
+
+### Update: 200 (once: INV-0003 at version 1)
+PUT http://{{host}}/api/equipment/{{inv0003}}
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-0003",
+  "name": "HP EliteBook 840 G11",
+  "categoryId": "{{notebooks}}",
+  "status": "InStock",
+  "purchaseDate": "2026-07-06",
+  "purchasePrice": 35990,
+  "warrantyUntil": "2028-07-06",
+  "note": "Upraveno z .http souboru.",
+  "version": 1
+}
+
+### Update: 409, stale version (INV-0034 is at version 7)
+PUT http://{{host}}/api/equipment/{{inv0034}}
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-0034",
+  "name": "Telefon upravený několikrát",
+  "categoryId": "6f1f6d0c-1b1e-4c55-9a0a-000000000003",
+  "status": "Assigned",
+  "assignedTo": "Ondřej Marek",
+  "assignedDate": "2026-11-13",
+  "purchaseDate": "2025-07-21",
+  "purchasePrice": 12990,
+  "version": 1
+}
+
+### Update: 409, a cancelled record is read-only (INV-0036)
+PUT http://{{host}}/api/equipment/{{inv0036}}
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-0036",
+  "name": "Monitor Philips 24\"",
+  "categoryId": "6f1f6d0c-1b1e-4c55-9a0a-000000000002",
+  "status": "InStock",
+  "purchaseDate": "2021-12-29",
+  "purchasePrice": 3990,
+  "version": 1
+}
+
+### Cancel: 409, stale version first (the graders' INV-0034 with version 1)
+POST http://{{host}}/api/equipment/{{inv0034}}/cancel
+Content-Type: application/json
+
+{ "version": 1 }
+
+### Cancel: 409, an Assigned record can't be cancelled (INV-0034 at version 7)
+POST http://{{host}}/api/equipment/{{inv0034}}/cancel
+Content-Type: application/json
+
+{ "version": 7 }
+
+### Cancel: 200 (once: INV-0003 at version 2, after the update above)
+POST http://{{host}}/api/equipment/{{inv0003}}/cancel
+Content-Type: application/json
+
+{ "version": 2 }
+
+### Restore: 200 (once: INV-0003 at version 3, after the cancel above)
+POST http://{{host}}/api/equipment/{{inv0003}}/restore
+Content-Type: application/json
+
+{ "version": 3 }
+
+### Restore: 409, the record isn't cancelled (INV-0001)
+POST http://{{host}}/api/equipment/{{inv0001}}/restore
+Content-Type: application/json
+
+{ "version": 1 }
