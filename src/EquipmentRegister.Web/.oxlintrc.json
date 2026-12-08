@@ -3,6 +3,17 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@mui/icons-material",
+            "message": "Import each icon by its path (@mui/icons-material/Edit): the package root makes Vite load all icons in dev."
+          }
+        ]
+      }
+    ]
   }
 }

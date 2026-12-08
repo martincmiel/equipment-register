@@ -1,4 +1,8 @@
-import { Block, Edit, Restore, Visibility, WarningAmber } from '@mui/icons-material'
+import Block from '@mui/icons-material/Block'
+import Edit from '@mui/icons-material/Edit'
+import Restore from '@mui/icons-material/Restore'
+import Visibility from '@mui/icons-material/Visibility'
+import WarningAmber from '@mui/icons-material/WarningAmber'
 import {
   Box,
   Chip,
