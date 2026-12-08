@@ -10,8 +10,8 @@ internal static class JsonDataFile
     {
         WriteIndented = true,
         // The hand-off files use \n and keep "š", "–" and "\"" as they are. The defaults write \r\n on
-        // Windows and š, – and ". "Unsafe" refers to putting the JSON inside HTML,
-        // which a data file never is.
+        // Windows and escape those as \u0161, \u2013 and \u0022. "Unsafe" refers to putting the
+        // JSON inside HTML, which a data file never is.
         NewLine = "\n",
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
